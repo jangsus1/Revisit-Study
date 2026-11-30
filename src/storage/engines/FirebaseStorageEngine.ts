@@ -1137,6 +1137,18 @@ export class FirebaseStorageEngine extends CloudStorageEngine {
     }
   }
 
+  protected async _getGazeRecordingUrl(
+    task: string,
+    participantId: string,
+  ): Promise<string | null> {
+    const gazeRecordingRef = ref(getStorage(), `${this.collectionPrefix}${this.studyId}/gazeRecording/${participantId}_${task}`);
+    try {
+      return await getDownloadURL(gazeRecordingRef);
+    } catch {
+      return null;
+    }
+  }
+
   protected async _getWebcamRecordingUrl(
     task: string,
     participantId: string,

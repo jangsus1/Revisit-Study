@@ -516,6 +516,12 @@ export class LocalStorageEngine extends StorageEngine {
     return URL.createObjectURL(screenRecordingBlob);
   }
 
+  protected async _getGazeRecordingUrl(task: string, participantId?: string) {
+    await this.verifyStudyDatabase();
+    const gazeRecordingBlob = await this._getFromStorage(`gazeRecording/${participantId || this.currentParticipantId}`, task);
+    return gazeRecordingBlob ? URL.createObjectURL(gazeRecordingBlob) : null;
+  }
+
   protected async _getWebcamRecordingUrl(task: string, participantId?: string) {
     await this.verifyStudyDatabase();
     if (this.studyId === undefined) {

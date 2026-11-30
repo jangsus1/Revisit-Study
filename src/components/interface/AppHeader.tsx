@@ -115,6 +115,7 @@ export function AppHeader({
     isScreenRecording,
     isAudioRecording,
     isWebcamRecording,
+    isGazeRecording,
     setIsMuted,
     isMuted,
     clickToRecord,
@@ -139,7 +140,7 @@ export function AppHeader({
   const showAudioStatus = currentComponentHasAudioRecording
     || isAudioRecording
     || (isScreenRecordingPermission && audioStatus !== 'idle');
-  const showRecordingStatus = showAudioStatus || isScreenRecording || isWebcamRecording || !!screenRecordingError;
+  const showRecordingStatus = showAudioStatus || isScreenRecording || isWebcamRecording || isGazeRecording || !!screenRecordingError;
   const isAudioActivelyRecording = audioStatus === 'recording' && !isMuted;
   let recordingLabel = '';
   if (isScreenRecording && isWebcamRecording && isAudioActivelyRecording) {
@@ -156,6 +157,9 @@ export function AppHeader({
     recordingLabel = 'Recording webcam';
   } else if (isAudioActivelyRecording) {
     recordingLabel = 'Recording audio';
+  }
+  if (isGazeRecording) {
+    recordingLabel = recordingLabel ? `${recordingLabel}, tracking gaze` : 'Tracking gaze';
   }
 
   useEffect(() => {

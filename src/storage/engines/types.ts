@@ -6,7 +6,9 @@ import { GLOBAL_STORE_TASK, getGlobalStoreNodeState, getGlobalStoreNodeStates } 
 import type { GlobalStoreGraph } from '../../store/globalStoreProvenance';
 import { StudyConfig } from '../../parser/types';
 import { DISTINCT_COLOR_PALETTE } from '../../utils/colors';
-import { ParticipantMetadata, Sequence, StoredProvenance } from '../../store/types';
+import {
+  GazeRecording, ParticipantMetadata, Sequence, StoredProvenance,
+} from '../../store/types';
 import { ParticipantData, ParticipantDataWithStatus } from '../types';
 import {
   countParticipantStatuses, getSequenceAssignmentStatus, statusConsumesCapacity,
@@ -734,6 +736,9 @@ export abstract class StorageEngine {
 
   // Gets the webcam recording URL for the given task and participantId.
   protected abstract _getWebcamRecordingUrl(task: string, participantId?: string): Promise<string | null>;
+
+  // Gets the gaze recording URL for the given task and participantId, or null when there is none.
+  protected abstract _getGazeRecordingUrl(task: string, participantId?: string): Promise<string | null>;
 
   // Gets the transcript URL for the given task and participantId. (Optional - not all storage engines need to implement this, only if they generate transcripts).
   protected _getTranscriptUrl?(task: string, participantId?: string): Promise<string | null>;
@@ -2909,6 +2914,42 @@ export abstract class StorageEngine {
     });
   }
 
+  // Gets the gaze recording for a specific task and participantId, or null when the task has none.
+  async getGazeRecording(
+    task: string,
+    participantId: string,
+  ): Promise<GazeRecording | null> {
+    const url = await this._getGazeRecordingUrl(task, participantId);
+    if (!url) {
+      return null;
+    }
+    try {
+      const response = await fetch(url);
+      return response.ok ? await response.json() as GazeRecording : null;
+    } finally {
+      if (url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    }
+  }
+
+  // Saves the gaze samples of one task as a separate per-task asset.
+  async saveGazeRecording(
+    recording: GazeRecording,
+    taskName: string,
+  ) {
+    return this.trackAssetOperation(`gazeRecording/${taskName}`, async () => {
+      if (this.studyId === undefined) {
+        throw new Error('Study ID is not set');
+      }
+      const modes = await this.getModes(this.studyId);
+      if (!modes.dataCollectionEnabled) {
+        throw new Error('Data collection is disabled for this study');
+      }
+      return this.saveAsset('gazeRecording', new Blob([JSON.stringify(recording)], { type: 'application/json' }), taskName);
+    });
+  }
+
   // Gets the sequence array from the storage engine.
   async getSequenceArray(configHash?: string) {
     await this.verifyStudyDatabase();
@@ -3011,6 +3052,7 @@ export abstract class StorageEngine {
       await this._copyDirectory(`${sourceName}/audio`, `${targetName}/audio`);
       await this._copyDirectory(`${sourceName}/screenRecording`, `${targetName}/screenRecording`);
       await this._copyDirectory(`${sourceName}/webcamRecording`, `${targetName}/webcamRecording`);
+      await this._copyDirectory(`${sourceName}/gazeRecording`, `${targetName}/gazeRecording`);
       await this._copyDirectory(`${sourceName}/provenance`, `${targetName}/provenance`);
       await this._copyDirectory(sourceName, targetName);
       await this._copyRealtimeData(sourceName, targetName);
@@ -3060,6 +3102,7 @@ export abstract class StorageEngine {
         await this._deleteDirectory(`${deletionTarget}/audio`);
         await this._deleteDirectory(`${deletionTarget}/screenRecording`);
         await this._deleteDirectory(`${deletionTarget}/webcamRecording`);
+        await this._deleteDirectory(`${deletionTarget}/gazeRecording`);
         await this._deleteDirectory(`${deletionTarget}/provenance`);
         await this._deleteDirectory(deletionTarget);
         await this._deleteRealtimeData(deletionTarget);
@@ -3133,6 +3176,10 @@ export abstract class StorageEngine {
       await this._copyDirectory(
         `${snapshotName}/webcamRecording`,
         `${originalName}/webcamRecording`,
+      );
+      await this._copyDirectory(
+        `${snapshotName}/gazeRecording`,
+        `${originalName}/gazeRecording`,
       );
       await this._copyDirectory(
         `${snapshotName}/provenance`,

@@ -989,6 +989,17 @@ export class SupabaseStorageEngine extends CloudStorageEngine {
     return screenRecording ? URL.createObjectURL(screenRecording) : null;
   }
 
+  protected async _getGazeRecordingUrl(task: string, participantId?: string) {
+    await this.verifyStudyDatabase();
+    const id = participantId || this.currentParticipantId;
+    if (!id) {
+      throw new Error('Participant not initialized');
+    }
+
+    const gazeRecording = await this._getFromStorage(`/gazeRecording/${id}`, task);
+    return gazeRecording ? URL.createObjectURL(gazeRecording) : null;
+  }
+
   protected async _getWebcamRecordingUrl(task: string, participantId?: string) {
     await this.verifyStudyDatabase();
     const id = participantId || this.currentParticipantId;

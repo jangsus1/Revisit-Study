@@ -4,7 +4,7 @@ import type { ConfigureTrrackOptions, Trrack } from '@trrack/core';
 import type { GetInputPropsReturnType } from '@mantine/form/lib/types';
 import type { GlobalStoreGraph, GlobalStoreProvenanceState } from './globalStoreProvenance';
 import type {
-  GlobalStoreValues, Answer, ComponentBlock, ConfigResponseBlockLocation, CustomResponse, InterruptionBlock, JsonValue, ParsedStringOption, ParticipantData, ResponseBlockLocation, SkipConditions, StudyConfig, ValueOf,
+  GlobalStoreValues, Answer, ComponentBlock, ConfigResponseBlockLocation, CustomResponse, GazeEngineName, InterruptionBlock, JsonValue, ParsedStringOption, ParticipantData, ResponseBlockLocation, SkipConditions, StudyConfig, ValueOf,
 } from '../parser/types';
 import { type REVISIT_MODE } from '../storage/engines/types';
 import type { StimulusIssueReason } from '../components/response/stimulusErrors';
@@ -332,4 +332,23 @@ export interface StoreState {
   clickedPrevious: boolean;
   storageEngineFailedToConnect: boolean;
   isStalledConfig: boolean;
+}
+
+export const GAZE_RECORDING_COLUMNS = ['t', 'x', 'y', 'rawX', 'rawY', 'face', 'eyesOpen', 'faceX', 'faceY', 'faceZ'] as const;
+
+/** The gaze samples recorded on one task, stored as `gazeRecording/<participantId>_<task>`. */
+export interface GazeRecording {
+  engine: GazeEngineName;
+  /** Whether the gaze model was calibrated when the task started. */
+  calibrated: boolean;
+  /** Viewport size in CSS pixels when the task started. */
+  viewport: [number, number];
+  /** Unix time in ms of the task start; each sample's `t` is in ms since then. */
+  startedAt: number;
+  columns: typeof GAZE_RECORDING_COLUMNS;
+  /**
+   * One row per estimate, in `columns` order: time, smoothed and raw gaze in viewport pixels (null without a face
+   * or with the eyes closed), face and open-eyes flags (1 or 0), and the face position in cm from the camera.
+   */
+  samples: (number | null)[][];
 }

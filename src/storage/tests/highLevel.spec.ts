@@ -9,7 +9,9 @@ import testConfigSimple from './testConfigSimple.json';
 import testConfigSimple2 from './testConfigSimple2.json';
 import { generateSequenceArray } from '../../utils/handleRandomSequences';
 import { hash } from '../engines/utils/storageEngineHelpers';
-import { Sequence, StoredAnswer, TrrackedProvenance } from '../../store/types';
+import {
+  GAZE_RECORDING_COLUMNS, GazeRecording, Sequence, StoredAnswer, TrrackedProvenance,
+} from '../../store/types';
 import { LocalStorageEngine } from '../engines/LocalStorageEngine';
 import {
   SequenceAssignment, StorageEngine, StorageObject, StorageObjectType, getBetweenSubjectsCombinationKey,
@@ -2164,6 +2166,24 @@ describe.each([
     await expect(
       storageEngine.saveWebcamRecording(new Blob(['webcam'], { type: 'video/webm' }), 'intro_0'),
     ).resolves.toBeUndefined();
+  });
+
+  test('saveGazeRecording stores a task recording that getGazeRecording reads back', async () => {
+    await storageEngine.initializeParticipantSession({}, configSimple, participantMetadata);
+    const recording: GazeRecording = {
+      engine: 'webeyetrack',
+      calibrated: true,
+      viewport: [1280, 720],
+      startedAt: 1,
+      columns: GAZE_RECORDING_COLUMNS,
+      samples: [[0, 10, 20, 11, 21, 1, 1, 0, 0, 60]],
+    };
+
+    await storageEngine.saveGazeRecording(recording, 'intro_0');
+
+    const participantId = await storageEngine.getCurrentParticipantId();
+    expect(await storageEngine.getGazeRecording('intro_0', participantId)).toEqual(recording);
+    expect(await storageEngine.getGazeRecording('missing_1', participantId)).toBeNull();
   });
 
   // getAudio and saveAudio untestable due to browser-specific implementation

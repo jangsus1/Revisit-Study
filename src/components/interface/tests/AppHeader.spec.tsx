@@ -20,6 +20,7 @@ let mockComponentHelpTextPath: string | undefined;
 let mockedRecordingContext = {
   isScreenRecording: false,
   isWebcamRecording: false,
+  isGazeRecording: false,
   isAudioRecording: false,
   setIsMuted: vi.fn(),
   isMuted: false,
@@ -222,6 +223,7 @@ describe('AppHeader', () => {
     mockedRecordingContext = {
       isScreenRecording: false,
       isWebcamRecording: false,
+      isGazeRecording: false,
       isAudioRecording: false,
       setIsMuted: vi.fn(),
       isMuted: false,
@@ -397,6 +399,22 @@ describe('AppHeader', () => {
     const html = renderToStaticMarkup(<AppHeader developmentModeEnabled={false} dataCollectionEnabled />);
 
     expect(html).toContain('Recording permission denied');
+  });
+
+  test('shows gaze tracking in the header', () => {
+    mockedRecordingContext = { ...mockedRecordingContext, isGazeRecording: true };
+
+    const html = renderToStaticMarkup(<AppHeader developmentModeEnabled={false} dataCollectionEnabled />);
+
+    expect(html).toContain('Tracking gaze');
+  });
+
+  test('adds gaze tracking to another recording label', () => {
+    mockedRecordingContext = { ...mockedRecordingContext, isWebcamRecording: true, isGazeRecording: true };
+
+    const html = renderToStaticMarkup(<AppHeader developmentModeEnabled={false} dataCollectionEnabled />);
+
+    expect(html).toContain('Recording webcam, tracking gaze');
   });
 
   test('shows default Firebase warning badge on direct study pages', () => {

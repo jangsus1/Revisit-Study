@@ -3019,6 +3019,20 @@ describe.each([
     expect(await storageEngine._getWebcamRecordingUrl('missing', 'p1')).toBeNull();
   });
 
+  test('_getGazeRecordingUrl returns URL when recording exists', async () => {
+    // @ts-expect-error protected
+    const prefix = storageEngine.collectionPrefix;
+    const path = `${prefix}${studyId}/gazeRecording/p1_task2`;
+    storageObjects[path] = 'data';
+    // @ts-expect-error protected
+    expect(await storageEngine._getGazeRecordingUrl('task2', 'p1')).toContain(path);
+  });
+
+  test('_getGazeRecordingUrl returns null when recording does not exist', async () => {
+    // @ts-expect-error protected
+    expect(await storageEngine._getGazeRecordingUrl('missing', 'p1')).toBeNull();
+  });
+
   test('_getTranscriptUrl returns URL when transcript exists', async () => {
     // @ts-expect-error protected
     const prefix = storageEngine.collectionPrefix;

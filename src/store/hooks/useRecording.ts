@@ -16,6 +16,7 @@ import {
 } from '../../utils/recordingWarnings';
 import { useStartupInteractionBlocked } from '../../components/StartupContext';
 import { useStoreSelector } from '../store';
+import { useGazeRecording } from './useGazeRecording';
 
 const SCREEN_PERMISSION_COMPONENT = '$screen-recording.components.screenRecordingPermission';
 const WEBCAM_PERMISSION_COMPONENT = '$webcam-recording.components.webcamRecordingPermission';
@@ -96,11 +97,15 @@ export function useRecording() {
     studyHasScreenRecording,
     studyHasAudioRecording,
     studyHasWebcamRecording,
+    studyHasGazeRecording,
     currentComponentHasAudioRecording,
     currentComponentHasScreenRecording,
     currentComponentHasWebcamRecording,
+    currentComponentHasGazeRecording,
     currentComponentHasClickToRecord,
   } = useRecordingConfig();
+  // Gaze tracking runs on the webcam stream, so a study with gaze recording captures the webcam.
+  const studyCapturesWebcam = studyHasWebcamRecording || studyHasGazeRecording;
 
   useLayoutEffect(() => {
     setIsMuted(currentComponentHasClickToRecord);
@@ -307,8 +312,8 @@ export function useRecording() {
     const isPermissionComponent = currentComponent === SCREEN_PERMISSION_COMPONENT
       || currentComponent === WEBCAM_PERMISSION_COMPONENT;
     const missingRequiredCapture = (studyHasScreenRecording && !isScreenCapturing)
-      || (studyHasWebcamRecording && !isWebcamCapturing)
-      || ((studyHasScreenRecording || studyHasWebcamRecording) && studyHasAudioRecording && !isAudioCapturing);
+      || (studyCapturesWebcam && !isWebcamCapturing)
+      || ((studyHasScreenRecording || studyCapturesWebcam) && studyHasAudioRecording && !isAudioCapturing);
 
     if (!isPermissionComponent && currentComponent !== 'end' && mediaCaptureStarted && missingRequiredCapture) {
       setIsRejected(true);
@@ -321,7 +326,7 @@ export function useRecording() {
     mediaCaptureStarted,
     studyHasAudioRecording,
     studyHasScreenRecording,
-    studyHasWebcamRecording,
+    studyCapturesWebcam,
   ]);
 
   const startAudioRecording = useCallback((trialName: string) => {
@@ -385,7 +390,7 @@ export function useRecording() {
 
   // For study with just audio recording
   useEffect(() => {
-    if (startupInteractionBlocked || completed || !studyConfig || studyHasScreenRecording || studyHasWebcamRecording || !studyHasAudioRecording || !storageEngine || (status && status.endTime > 0 && !studyConfig.globalVariables) || isAnalysis) {
+    if (startupInteractionBlocked || completed || !studyConfig || studyHasScreenRecording || studyCapturesWebcam || !studyHasAudioRecording || !storageEngine || (status && status.endTime > 0 && !studyConfig.globalVariables) || isAnalysis) {
       return undefined;
     }
 
@@ -416,7 +421,7 @@ export function useRecording() {
 
   // For studies with screen or webcam recording.
   useEffect(() => {
-    if (startupInteractionBlocked || completed || !studyConfig || !(studyHasScreenRecording || studyHasWebcamRecording) || !storageEngine || (status && status.endTime > 0 && !studyConfig.globalVariables) || isAnalysis) {
+    if (startupInteractionBlocked || completed || !studyConfig || !(studyHasScreenRecording || studyCapturesWebcam) || !storageEngine || (status && status.endTime > 0 && !studyConfig.globalVariables) || isAnalysis) {
       return;
     }
 
@@ -580,9 +585,9 @@ export function useRecording() {
     startMediaCapture({
       includeScreen: studyHasScreenRecording,
       includeAudio: studyHasAudioRecording,
-      includeWebcam: studyHasWebcamRecording,
+      includeWebcam: studyCapturesWebcam,
     });
-  }, [startMediaCapture, studyHasAudioRecording, studyHasScreenRecording, studyHasWebcamRecording]);
+  }, [startMediaCapture, studyHasAudioRecording, studyHasScreenRecording, studyCapturesWebcam]);
 
   const startWebcamCapture = useCallback(() => {
     startMediaCapture({
@@ -676,14 +681,19 @@ export function useRecording() {
     };
   }, [currentComponentHasAudioRecording, isMuted, analysisStreamReady]);
 
+  const gaze = useGazeRecording(isWebcamCapturing ? webcamMediaStream.current : null);
+
   return {
     recordVideoRef,
     webcamVideoRef,
     studyHasScreenRecording,
     studyHasAudioRecording,
     studyHasWebcamRecording,
+    studyHasGazeRecording,
     currentComponentHasAudioRecording,
     currentComponentHasWebcamRecording,
+    currentComponentHasGazeRecording,
+    ...gaze,
     isMuted,
     setIsMuted,
     recordAudio,

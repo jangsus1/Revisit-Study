@@ -104,6 +104,8 @@ class TestStorageEngine extends StorageEngine {
 
   protected _getWebcamRecordingUrl = vi.fn(async () => null);
 
+  protected _getGazeRecordingUrl = vi.fn(async () => null);
+
   protected _testingReset = vi.fn(async () => { });
 
   protected _directoryExists = vi.fn(async () => false);

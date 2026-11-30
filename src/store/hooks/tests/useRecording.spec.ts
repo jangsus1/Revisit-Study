@@ -20,9 +20,11 @@ let mockRecordingConfig = {
   studyHasScreenRecording: false,
   studyHasAudioRecording: false,
   studyHasWebcamRecording: false,
+  studyHasGazeRecording: false,
   currentComponentHasAudioRecording: false,
   currentComponentHasScreenRecording: false,
   currentComponentHasWebcamRecording: false,
+  currentComponentHasGazeRecording: false,
   currentComponentHasClickToRecord: false,
 };
 let mockCurrentComponent = 'intro';
@@ -141,6 +143,17 @@ vi.mock('../useRecordingConfig', () => ({
   useRecordingConfig: () => mockRecordingConfig,
 }));
 
+const mockGazeStreams = vi.hoisted(() => [] as (MediaStream | null)[]);
+
+vi.mock('../useGazeRecording', () => ({
+  useGazeRecording: (stream: MediaStream | null) => {
+    mockGazeStreams.push(stream);
+    return {
+      gazeTracker: null, gazeTrackerState: 'idle', gazeTrackerError: null, isGazeRecording: false,
+    };
+  },
+}));
+
 vi.mock('../useStoredAnswer', () => ({
   useStoredAnswer: () => mockStoredAnswer,
 }));
@@ -167,9 +180,11 @@ beforeEach(() => {
     studyHasScreenRecording: false,
     studyHasAudioRecording: false,
     studyHasWebcamRecording: false,
+    studyHasGazeRecording: false,
     currentComponentHasAudioRecording: false,
     currentComponentHasScreenRecording: false,
     currentComponentHasWebcamRecording: false,
+    currentComponentHasGazeRecording: false,
     currentComponentHasClickToRecord: false,
   };
   mockCurrentComponent = 'intro';
@@ -184,6 +199,7 @@ beforeEach(() => {
   mockStoredAnswer = null;
   mockModes = { dataCollectionEnabled: true, developmentModeEnabled: false, dataSharingEnabled: false };
   mockRecorderStartAudioStates.length = 0;
+  mockGazeStreams.length = 0;
 
   vi.stubGlobal('MediaStream', MockMediaStream);
   vi.stubGlobal('MediaRecorder', MockMediaRecorder);
@@ -821,6 +837,59 @@ describe('useRecording isRejected effect', () => {
     // Effect: screenCaptureStarted=true && !isScreenCapturing=true → setIsRejected(true)
     act(() => { result.current.stopScreenCapture(); });
     expect(result.current.isRejected).toBe(true);
+  });
+});
+
+// ── gaze recording ─────────────────────────────────────────────────────────────
+
+describe('useRecording with gaze recording', () => {
+  beforeEach(() => {
+    mockRecordingConfig = {
+      ...mockRecordingConfig,
+      studyHasGazeRecording: true,
+      currentComponentHasGazeRecording: true,
+    };
+  });
+
+  test('captures the webcam and hands its stream to gaze tracking', async () => {
+    const { result } = renderHook(() => useRecording());
+    expect(mockGazeStreams.at(-1)).toBeNull();
+
+    act(() => { result.current.startScreenCapture(); });
+
+    await waitFor(() => expect(result.current.isWebcamCapturing).toBe(true));
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({ video: true, audio: false });
+    expect(navigator.mediaDevices.getDisplayMedia).not.toHaveBeenCalled();
+    expect(mockGazeStreams.at(-1)).toBeInstanceOf(MockMediaStream);
+  });
+
+  test('does not start a webcam video recorder for gaze-only components', async () => {
+    mockStorageEngine = { saveWebcamRecording: vi.fn(async () => {}) };
+    const { result } = renderHook(() => useRecording());
+    act(() => { result.current.startWebcamCapture(); });
+    await waitFor(() => expect(result.current.isWebcamCapturing).toBe(true));
+    await act(async () => {});
+    expect(result.current.isWebcamRecording).toBe(false);
+  });
+
+  test('rejects the participant when the webcam stops', async () => {
+    const { result } = renderHook(() => useRecording());
+    act(() => { result.current.startScreenCapture(); });
+    await waitFor(() => expect(result.current.isWebcamCapturing).toBe(true));
+    act(() => { result.current.stopScreenCapture(); });
+    expect(result.current.isRejected).toBe(true);
+    expect(mockGazeStreams.at(-1)).toBeNull();
+  });
+
+  test('stops the webcam on the end component', async () => {
+    mockStorageEngine = {};
+    const { result, rerender } = renderHook(() => useRecording());
+    act(() => { result.current.startScreenCapture(); });
+    await waitFor(() => expect(result.current.isWebcamCapturing).toBe(true));
+    mockCurrentComponent = 'end';
+    mockIdentifier = 'end_1';
+    rerender();
+    await waitFor(() => expect(result.current.isWebcamCapturing).toBe(false));
   });
 });
 

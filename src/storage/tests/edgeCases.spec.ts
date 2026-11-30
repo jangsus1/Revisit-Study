@@ -2,6 +2,7 @@ import {
   beforeEach, afterEach, describe, expect, test, vi,
 } from 'vitest';
 import type { ParticipantMetadata, StudyConfig } from '../../parser/types';
+import { GAZE_RECORDING_COLUMNS } from '../../store/types';
 import type { Sequence } from '../../store/types';
 import testConfigSimple from './testConfigSimple.json';
 import testConfigSimple2 from './testConfigSimple2.json';
@@ -293,6 +294,15 @@ describe('StorageEngine edge cases', () => {
 
       const blob = new Blob(['video'], { type: 'video/webm' });
       await expect(storageEngine.saveWebcamRecording(blob, 'task1')).rejects.toThrow('Data collection is disabled');
+    });
+
+    test('saveGazeRecording throws when data collection is disabled', async () => {
+      await storageEngine.initializeParticipantSession({}, configSimple, participantMetadata);
+      await storageEngine.setMode(studyId, 'dataCollectionEnabled', false);
+
+      await expect(storageEngine.saveGazeRecording({
+        engine: 'webeyetrack', calibrated: false, viewport: [1, 1], startedAt: 0, columns: GAZE_RECORDING_COLUMNS, samples: [],
+      }, 'task1')).rejects.toThrow('Data collection is disabled');
     });
 
     test('multiple concurrent saveAsset calls are tracked independently', async () => {
