@@ -142,7 +142,7 @@ describe('GazeCalibration', () => {
     renderCalibration({});
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
-    expect(screen.getByText('Something went wrong: fit failed')).toBeTruthy();
+    expect(screen.getByText('Calibration did not work this time.')).toBeTruthy();
     expect(lastAnswer().answers).toMatchObject({ error: 'fit failed', attempts: 1 });
   });
 

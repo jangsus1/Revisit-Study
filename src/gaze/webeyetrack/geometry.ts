@@ -23,10 +23,17 @@ const FAR = 10000;
 
 const DEG = Math.PI / 180;
 
-/** Least-squares affine map (2 x 3) from `src` to `dst` points. */
+/**
+ * Least-squares affine map (2 x 3) from `src` to `dst` points. A tiny ridge term keeps the fit defined when the
+ * source points are collinear or identical (then it maps them to the mean target).
+ */
 export function fitAffine(src: number[][], dst: number[][]): number[][] {
   const x = new Matrix(src.map(([a, b]) => [a, b, 1]));
-  return solve(x, new Matrix(dst)).transpose().to2DArray();
+  const xt = x.transpose();
+  const gram = xt.mmul(x);
+  const ridge = 1e-9 * Math.max(gram.trace(), 1);
+  for (let i = 0; i < 3; i += 1) gram.set(i, i, gram.get(i, i) + ridge);
+  return solve(gram, xt.mmul(new Matrix(dst))).transpose().to2DArray();
 }
 
 /** Homography (3 x 3, h33 = 1) mapping four source points to four destination points. */

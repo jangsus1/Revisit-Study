@@ -41,6 +41,15 @@ describe('fitAffine', () => {
   });
 });
 
+describe('fitAffine with degenerate input', () => {
+  test('maps identical source points to the mean target instead of failing', () => {
+    const a = fitAffine([[0.2, 0.1], [0.2, 0.1], [0.2, 0.1], [0.2, 0.1]], [[0, 0], [1, 0], [0, 1], [1, 1]]);
+    const [x, y] = [0, 1].map((r) => a[r][0] * 0.2 + a[r][1] * 0.1 + a[r][2]);
+    expect(x).toBeCloseTo(0.5, 3);
+    expect(y).toBeCloseTo(0.5, 3);
+  });
+});
+
 describe('computeHomography', () => {
   test('maps each source corner onto its destination', () => {
     const src: Vec2[] = [[10, 20], [12, 90], [95, 80], [100, 15]];

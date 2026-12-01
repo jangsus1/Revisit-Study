@@ -206,7 +206,7 @@ function GazeCalibration({ parameters, setAnswer, answers }: StimulusParams<Gaze
       )}
       {last && (
         <>
-          <Text>{last.error ? `Something went wrong: ${last.error}` : errorText}</Text>
+          <Text>{last.error ? 'Calibration did not work this time.' : errorText}</Text>
           {accepted && <Text>{`${calibrate ? 'Calibration succeeded.' : 'Thank you.'} Click Next to continue.`}</Text>}
           {!accepted && !finished && (
             <>
