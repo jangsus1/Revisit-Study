@@ -36,6 +36,7 @@ import { VideoController } from './VideoController';
 import { studyComponentToIndividualComponent } from '../utils/handleComponentInheritance';
 import { useFetchStylesheet } from '../utils/fetchStylesheet';
 import { ScreenRecordingReplay } from '../components/screenRecording/ScreenRecordingReplay';
+import { GazeReplayPanel } from '../components/gazeReplay/GazeReplayPanel';
 import { decryptIndex, encryptIndex } from '../utils/encryptDecryptIndex';
 import { useRecordingConfig } from '../store/hooks/useRecordingConfig';
 import { getComponentContainerStyle } from '../utils/componentStyle';
@@ -71,7 +72,7 @@ export function ComponentController() {
 
   const navigate = useNavigate();
 
-  const { studyHasScreenRecording, studyHasWebcamRecording } = useRecordingConfig();
+  const { studyHasScreenRecording, studyHasWebcamRecording, studyHasGazeRecording } = useRecordingConfig();
 
   const isAnalysis = useIsAnalysis();
 
@@ -351,6 +352,7 @@ export function ComponentController() {
         location="belowStimulus"
       />
       {isWebcamOnlyReplay && <ScreenRecordingReplay key={`${currentStep}-webcam-replay`} webcamOnly />}
+      {isAnalysis && studyHasGazeRecording && <GazeReplayPanel key={`${currentStep}-gaze-replay`} />}
     </>
   );
 }

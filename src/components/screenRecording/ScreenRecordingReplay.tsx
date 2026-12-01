@@ -6,7 +6,7 @@ import type {
 } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  Box, Flex, Group, SegmentedControl, Text,
+  Box, Flex, Group, SegmentedControl, Switch, Text,
 } from '@mantine/core';
 import { useStoredAnswer } from '../../store/hooks/useStoredAnswer';
 import { useStorageEngine } from '../../storage/storageEngineHooks';
@@ -17,6 +17,8 @@ import {
 import { useCurrentIdentifier } from '../../routes/utils';
 import { useIsAnalysis } from '../../store/hooks/useIsAnalysis';
 import { ReplayLayout, useReplayContext } from '../../store/hooks/useReplay';
+import { GazeVideoOverlay } from '../gazeReplay/GazeVideoOverlay';
+import { useGazeReplayRecording } from '../gazeReplay/useGazeReplay';
 
 type ScreenRecordingReplayProps = {
   webcamOnly?: boolean;
@@ -161,6 +163,8 @@ export function ScreenRecordingReplay({ webcamOnly = false }: ScreenRecordingRep
   const [hasScreenVideo, setHasScreenVideo] = useState(false);
   const [hasWebcamVideo, setHasWebcamVideo] = useState(false);
   const [webcamTopSize, setWebcamTopSize] = useState<WebcamTopSize>('small');
+  const [showGaze, setShowGaze] = useState(true);
+  const gaze = useGazeReplayRecording();
   const webcamRecordingUrl = useRef<string | null>(null);
 
   useEffect(() => {
@@ -337,6 +341,11 @@ export function ScreenRecordingReplay({ webcamOnly = false }: ScreenRecordingRep
 
   return (
     <Box pos="relative">
+      {gaze.recording && hasScreenVideo && (
+        <Group justify="center" mb="xs">
+          <Switch label="Show gaze" checked={showGaze} onChange={(event) => setShowGaze(event.currentTarget.checked)} />
+        </Group>
+      )}
       {hasBothVideos && (
         <Group justify="center" mb="md">
           <Text size="sm" fw={500}>Replay layout</Text>
@@ -374,17 +383,22 @@ export function ScreenRecordingReplay({ webcamOnly = false }: ScreenRecordingRep
           <Text fw={600} size="sm" ta="center" mb="xs" display={hasScreenVideo ? 'block' : 'none'}>
             Screen Recording
           </Text>
-          <video
-            ref={screenVideoRef}
-            width="100%"
-            style={{
-              ...videoStyle,
-              display: hasScreenVideo ? 'block' : 'none',
-            }}
-          >
-            <source type="video/mp4" />
-            Your browser does not support the video tag.
-          </video>
+          <Box pos="relative">
+            <video
+              ref={screenVideoRef}
+              width="100%"
+              style={{
+                ...videoStyle,
+                display: hasScreenVideo ? 'block' : 'none',
+              }}
+            >
+              <source type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
+            {gaze.recording && hasScreenVideo && showGaze && (
+              <GazeVideoOverlay videoRef={screenVideoRef} recording={gaze.recording} offsetMs={gaze.offsetMs} />
+            )}
+          </Box>
         </Box>
 
         {!isPictureInPictureLayout && (

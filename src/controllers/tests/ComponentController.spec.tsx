@@ -106,6 +106,10 @@ vi.mock('../../components/response/ResponseBlock', () => ({
   ResponseBlock: () => <div>ResponseBlock</div>,
 }));
 
+vi.mock('../../components/gazeReplay/GazeReplayPanel', () => ({
+  GazeReplayPanel: () => <div>GazeReplayPanel</div>,
+}));
+
 vi.mock('../../components/screenRecording/ScreenRecordingReplay', () => ({
   ScreenRecordingReplay: ({ webcamOnly }: { webcamOnly?: boolean }) => (
     <div>{webcamOnly ? 'WebcamOnlyReplay' : 'ScreenRecordingReplay'}</div>
@@ -929,6 +933,31 @@ describe('ComponentController — effect coverage (render-based)', () => {
 
     const { container } = render(<ComponentController />);
     await waitFor(() => expect(container.textContent).toContain('WebcamOnlyReplay'));
+    expect(container.textContent).toContain('ResponseBlock');
+    expect(container.textContent).not.toContain('GazeReplayPanel');
+  });
+
+  test('GazeReplayPanel rendered next to the stimulus when the study records gaze', async () => {
+    vi.mocked(useCurrentComponent).mockReturnValue('testTrial');
+    vi.mocked(useIsAnalysis).mockReturnValue(true);
+    vi.mocked(useStorageEngine).mockReturnValue({
+      storageEngine: makeStorageEngine(),
+      setStorageEngine: vi.fn(),
+    });
+    vi.mocked(useRecordingConfig).mockReturnValue({
+      studyHasScreenRecording: false,
+      studyHasAudioRecording: false,
+      studyHasWebcamRecording: false,
+      studyHasGazeRecording: true,
+      currentComponentHasAudioRecording: false,
+      currentComponentHasScreenRecording: false,
+      currentComponentHasWebcamRecording: false,
+      currentComponentHasGazeRecording: true,
+      currentComponentHasClickToRecord: false,
+    });
+
+    const { container } = render(<ComponentController />);
+    await waitFor(() => expect(container.textContent).toContain('GazeReplayPanel'));
     expect(container.textContent).toContain('ResponseBlock');
   });
 });

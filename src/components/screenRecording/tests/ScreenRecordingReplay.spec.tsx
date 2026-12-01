@@ -1,5 +1,5 @@
 import {
-  render, act, cleanup, fireEvent, waitFor,
+  render, act, cleanup, fireEvent, screen, waitFor,
 } from '@testing-library/react';
 import {
   afterEach, beforeEach, describe, expect, test, vi,
@@ -57,6 +57,19 @@ vi.mock('@mantine/core', () => ({
     </div>
   ),
   Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
+  Switch: ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (event: { currentTarget: { checked: boolean } }) => void }) => (
+    <input type="checkbox" aria-label={label} checked={checked} onChange={(event) => onChange({ currentTarget: { checked: event.currentTarget.checked } })} />
+  ),
+}));
+
+const mockGaze = vi.hoisted(() => ({ recording: null as unknown }));
+
+vi.mock('../../gazeReplay/useGazeReplay', () => ({
+  useGazeReplayRecording: () => ({ recording: mockGaze.recording, offsetMs: 0 }),
+}));
+
+vi.mock('../../gazeReplay/GazeVideoOverlay', () => ({
+  GazeVideoOverlay: () => <div data-testid="gaze-video-overlay" />,
 }));
 
 vi.mock('../../../storage/storageEngineHooks', () => ({
@@ -102,6 +115,7 @@ vi.mock('../../../store/hooks/useReplay', () => ({
 
 describe('ScreenRecordingReplay', () => {
   beforeEach(() => {
+    mockGaze.recording = null;
     mockIsAnalysis = false;
     mockAssetIdentifier = undefined;
     mockStorageEngine = null;
@@ -153,6 +167,32 @@ describe('ScreenRecordingReplay', () => {
     mockSearchParams = new URLSearchParams({ participantId: 'p1' });
     await act(async () => { render(<ScreenRecordingReplay />); });
     expect(mockDispatch).toHaveBeenCalledWith(mockSetAnalysisHasScreenRecording(true));
+  });
+
+  test('draws gaze over the screen recording and lets the analyst hide it', async () => {
+    mockIsAnalysis = true;
+    mockGaze.recording = { viewport: [1280, 720], samples: [] };
+    mockStorageEngine = {
+      getScreenRecording: vi.fn().mockResolvedValue('http://example.com/video.mp4'),
+      getWebcamRecording: vi.fn().mockResolvedValue(null),
+    };
+    mockSearchParams = new URLSearchParams({ participantId: 'p1' });
+    await act(async () => { render(<ScreenRecordingReplay />); });
+
+    expect(screen.getByTestId('gaze-video-overlay')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Show gaze'));
+    expect(screen.queryByTestId('gaze-video-overlay')).toBeNull();
+  });
+
+  test('shows no gaze controls without a gaze recording', async () => {
+    mockIsAnalysis = true;
+    mockStorageEngine = {
+      getScreenRecording: vi.fn().mockResolvedValue('http://example.com/video.mp4'),
+      getWebcamRecording: vi.fn().mockResolvedValue(null),
+    };
+    mockSearchParams = new URLSearchParams({ participantId: 'p1' });
+    await act(async () => { render(<ScreenRecordingReplay />); });
+    expect(screen.queryByLabelText('Show gaze')).toBeNull();
   });
 
   test('does not clear the replay mount gate while recordings are loading', async () => {
