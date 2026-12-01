@@ -124,11 +124,16 @@ describe('WebEyeTrack.adapt', () => {
     expect(atCap).toBeGreaterThan(before);
   });
 
-  test('reset forgets the calibration and reloads the model', async () => {
+  test('reset forgets the calibration and reloads the adapted model', async () => {
     const t = await tracker();
     await t.adapt([point(-0.3, -0.3), point(0.3, -0.3), point(0, 0), point(0.3, 0.3)]);
+    mocks.load.mockClear();
     await t.reset();
     expect(t.calibrated).toBe(false);
-    expect(mocks.load).toHaveBeenLastCalledWith('model.json');
+    expect(mocks.load).toHaveBeenCalledWith('model.json');
+
+    mocks.load.mockClear();
+    await t.reset();
+    expect(mocks.load).not.toHaveBeenCalled();
   });
 });

@@ -44,6 +44,15 @@ describe('GazeTracker', () => {
     expect(tracker.state).toBe('ready');
   });
 
+  test('exposes the stream only while tracking runs', async () => {
+    const tracker = new GazeTracker(fakeEngine);
+    expect(tracker.stream).toBeNull();
+    await tracker.start(stream);
+    expect(tracker.stream).toBe(stream);
+    tracker.stop();
+    expect(tracker.stream).toBeNull();
+  });
+
   test('reuses the running engine for the same stream', async () => {
     const create = vi.fn(fakeEngine);
     const tracker = new GazeTracker(create);

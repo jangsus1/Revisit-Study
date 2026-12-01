@@ -88,6 +88,7 @@
     "library-ueq-s",
     "library-umux",
     "library-umux-lite",
+    "library-eye-tracking",
     "library-virtual-chinrest",
     "library-vlat",
     "test-keymapping",
@@ -103,7 +104,8 @@
     "test-step-logic",
     "test-global-store",
     "test-global-store-operations",
-    "test-global-store-failures"
+    "test-global-store-failures",
+    "test-eye-tracking"
   ],
   "configs": {
     "tutorial": {
@@ -448,6 +450,16 @@
     "test-global-store-failures": {
       "tab": "Tests",
       "path": "test-global-store-failures/config.json"
+    },
+    "library-eye-tracking": {
+      "tab": "Libraries",
+      "path": "library-eye-tracking/config.json",
+      "test": true
+    },
+    "test-eye-tracking": {
+      "tab": "Tests",
+      "path": "test-eye-tracking/config.json",
+      "test": true
     }
   }
 }

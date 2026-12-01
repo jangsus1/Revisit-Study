@@ -68,6 +68,8 @@ export class WebEyeTrack {
 
   private kalman = new KalmanFilter2D(1, 2e-3, 1e-2);
 
+  private adapted = false;
+
   constructor(private readonly maxPoints = 25) {}
 
   async initialize(modelUrl: string, fileset: WasmFileset): Promise<void> {
@@ -156,7 +158,10 @@ export class WebEyeTrack {
     this.affine?.dispose();
     this.affine = null;
     this.kalman = new KalmanFilter2D(1, 2e-3, 1e-2);
-    await this.blazeGaze.load(this.modelUrl);
+    if (this.adapted) {
+      await this.blazeGaze.load(this.modelUrl);
+      this.adapted = false;
+    }
   }
 
   dispose(): void {
@@ -213,6 +218,7 @@ export class WebEyeTrack {
       });
       optimizer.applyGradients(Object.entries(grads).map(([name, tensor]) => ({ name, tensor })));
     });
+    this.adapted = true;
     optimizer.dispose();
     tf.dispose([eyePatches, headVectors, faceOrigins, targets]);
   }

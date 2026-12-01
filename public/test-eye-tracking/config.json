@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/revisit-studies/study/v3.0.0/src/parser/StudyConfigSchema.json",
+  "studyMetadata": {
+    "title": "Eye-tracking test",
+    "version": "1.0.0",
+    "authors": ["The reVISit Team"],
+    "date": "2026-12-01",
+    "description": "Fast eye-tracking setup for end-to-end tests.",
+    "organizations": ["University of Utah", "WPI"]
+  },
+  "uiConfig": {
+    "contactEmail": "contact@revisit.dev",
+    "logoPath": "revisitAssets/revisitLogoSquare.svg",
+    "withProgressBar": true,
+    "withSidebar": false,
+    "recordGaze": true
+  },
+  "importedLibraries": ["eye-tracking"],
+  "components": {
+    "position": {
+      "baseComponent": "$eye-tracking.components.position-check",
+      "parameters": { "overrideAfterMs": 1000 }
+    },
+    "calibration": {
+      "baseComponent": "$eye-tracking.components.calibration",
+      "parameters": { "grid": 2, "validationPoints": 2, "dotDurationMs": 600, "maxAttempts": 1 }
+    },
+    "recorded": {
+      "type": "markdown",
+      "path": "library-eye-tracking/assets/eye-tracking-demo.md",
+      "response": []
+    }
+  },
+  "sequence": {
+    "order": "fixed",
+    "components": ["position", "calibration", "recorded"]
+  }
+}

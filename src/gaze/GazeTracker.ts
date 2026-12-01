@@ -17,7 +17,7 @@ export class GazeTracker {
 
   private video: HTMLVideoElement | null = null;
 
-  private stream: MediaStream | null = null;
+  private currentStream: MediaStream | null = null;
 
   private starting: Promise<void> | null = null;
 
@@ -31,9 +31,9 @@ export class GazeTracker {
 
   /** Starts tracking on `stream`. Calling it again with the same stream reuses the running engine. */
   start(stream: MediaStream): Promise<void> {
-    if (this.stream === stream && this.starting) return this.starting;
+    if (this.currentStream === stream && this.starting) return this.starting;
     this.stop();
-    this.stream = stream;
+    this.currentStream = stream;
     this.setState('starting');
     this.starting = this.run(stream).catch((err: unknown) => {
       this.error = err instanceof Error ? err.message : String(err);
@@ -81,6 +81,11 @@ export class GazeTracker {
     return this.engine?.isCalibrated() ?? false;
   }
 
+  /** The webcam stream being tracked, while tracking runs. */
+  get stream(): MediaStream | null {
+    return this.state === 'ready' ? this.currentStream : null;
+  }
+
   private async run(stream: MediaStream): Promise<void> {
     const { generation } = this;
     const video = document.createElement('video');
@@ -124,7 +129,7 @@ export class GazeTracker {
     this.video?.remove();
     if (this.video) this.video.srcObject = null;
     this.video = null;
-    this.stream = null;
+    this.currentStream = null;
     this.starting = null;
   }
 

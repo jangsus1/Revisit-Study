@@ -23,6 +23,10 @@ export default defineConfig(({ command, mode }) => {
     worker: {
       format: 'es',
     },
+    optimizeDeps: {
+      // The gaze worker imports these only once tracking starts; pre-bundle them so the dev server does not reload the page then.
+      include: ['@tensorflow/tfjs', '@mediapipe/tasks-vision', 'ml-matrix'],
+    },
     test: {
       environment: 'jsdom',
       exclude: ['./tests/**', 'node_modules/**'],

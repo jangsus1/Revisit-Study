@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/revisit-studies/study/v3.0.0/src/parser/StudyConfigSchema.json",
+  "studyMetadata": {
+    "title": "Webcam Eye Tracking",
+    "version": "1.0.0",
+    "authors": [
+      "The reVISit Team"
+    ],
+    "date": "2026-12-01",
+    "description": "Example study using the eye-tracking library.",
+    "organizations": [
+      "University of Utah",
+      "WPI"
+    ]
+  },
+  "uiConfig": {
+    "contactEmail": "contact@revisit.dev",
+    "logoPath": "revisitAssets/revisitLogoSquare.svg",
+    "withProgressBar": true,
+    "withSidebar": false,
+    "recordGaze": true
+  },
+  "importedLibraries": [
+    "virtual-chinrest",
+    "eye-tracking"
+  ],
+  "components": {
+    "introduction": {
+      "type": "markdown",
+      "path": "library-eye-tracking/assets/eye-tracking.md",
+      "response": []
+    },
+    "demo-reading": {
+      "type": "markdown",
+      "path": "library-eye-tracking/assets/eye-tracking-demo.md",
+      "response": []
+    }
+  },
+  "sequence": {
+    "order": "fixed",
+    "components": [
+      "introduction",
+      "$virtual-chinrest.sequences.full",
+      "$eye-tracking.sequences.setup",
+      "demo-reading",
+      "$eye-tracking.components.accuracy-check"
+    ]
+  }
+}

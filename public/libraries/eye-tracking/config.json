@@ -1,0 +1,142 @@
+{
+  "$schema": "https://raw.githubusercontent.com/revisit-studies/study/v3.0.0/src/parser/LibraryConfigSchema.json",
+  "description": "Webcam eye tracking: a camera and position check, a calibration with an accuracy measurement, and an accuracy check, for studies that record gaze with `recordGaze`. The default gaze engine, WebEyeTrack, runs in the participant's browser.",
+  "additionalDescription": "Set `recordGaze` in the `uiConfig` (or on individual components) and run the `setup` sequence before the first recorded component. Gaze is then saved for every recorded component as a separate asset.\n\n```json\n{\n  \"uiConfig\": { \"recordGaze\": true },\n  \"importedLibraries\": [\"eye-tracking\"],\n  \"sequence\": {\n    \"order\": \"fixed\",\n    \"components\": [\"$eye-tracking.sequences.setup\", \"task-1\", \"task-2\", \"$eye-tracking.components.accuracy-check\"]\n  }\n}\n```\n\n`position-check` turns on the camera (no separate webcam permission component is needed) and completes once a face with open eyes has stayed within `minDistanceCm` to `maxDistanceCm` for `holdMs`; after `overrideAfterMs` the participant may continue anyway. `calibration` shows a `grid` x `grid` set of dots, fits the gaze model, and measures the mean error on `validationPoints` new dots. The calibration is accepted when the error is at most `maxErrorDeg` degrees, or `maxErrorPx` CSS pixels when the screen size and viewing distance are unknown; the participant may retry until `maxAttempts`. `accuracy-check` repeats the measurement without recalibrating. If the study runs the virtual-chinrest library first, its card-size and blindspot-distance results are used to report errors in degrees of visual angle. Use `gazeEngine` in the `uiConfig` to choose the gaze engine. These components do not record gaze themselves.",
+  "reference": "E. Davalos, Y. Zhang, N. Srivastava, Y. Thatigotla, J. A. Salas, S. McFadden, S.-J. Cho, A. Goodwin, A. TS, and G. Biswas, “WebEyeTrack: Scalable eye-tracking for the browser via on-device few-shot personalization,” arXiv:2508.19544, 2025.",
+  "externalLink": "https://github.com/RedForestAI/WebEyeTrack",
+  "baseComponents": {
+    "gaze-check": {
+      "type": "react-component",
+      "path": "libraries/eye-tracking/assets/GazeCalibration.tsx",
+      "recordGaze": false,
+      "parameters": {
+        "calibrate": true,
+        "grid": 3,
+        "validationPoints": 5,
+        "dotDurationMs": 1500,
+        "maxAttempts": 3,
+        "maxErrorDeg": 4,
+        "maxErrorPx": 150
+      },
+      "nextButtonLocation": "belowStimulus",
+      "response": [
+        {
+          "id": "accepted",
+          "prompt": "Accuracy accepted",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "attempts",
+          "prompt": "Calibration attempts",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "meanErrorPx",
+          "prompt": "Mean validation error in CSS pixels",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "meanErrorDeg",
+          "prompt": "Mean validation error in degrees",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "validation",
+          "prompt": "Validation targets, mean gaze and errors",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "calibrationFrames",
+          "prompt": "Frames kept per calibration dot",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "error",
+          "prompt": "Eye-tracking error",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        }
+      ]
+    }
+  },
+  "components": {
+    "position-check": {
+      "type": "react-component",
+      "path": "libraries/eye-tracking/assets/PositionCheck.tsx",
+      "recordGaze": false,
+      "parameters": {
+        "minDistanceCm": 35,
+        "maxDistanceCm": 90,
+        "holdMs": 1000,
+        "overrideAfterMs": 30000
+      },
+      "nextButtonLocation": "belowStimulus",
+      "response": [
+        {
+          "id": "positioned",
+          "prompt": "Position confirmed",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "overridden",
+          "prompt": "Continued without a confirmed position",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "distanceCm",
+          "prompt": "Estimated distance from the camera in cm",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "error",
+          "prompt": "Eye-tracking error",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        }
+      ]
+    },
+    "calibration": {
+      "baseComponent": "gaze-check"
+    },
+    "accuracy-check": {
+      "baseComponent": "gaze-check",
+      "parameters": {
+        "calibrate": false,
+        "validationPoints": 9,
+        "dotDurationMs": 1500,
+        "maxErrorDeg": 4,
+        "maxErrorPx": 150
+      }
+    }
+  },
+  "sequences": {
+    "setup": {
+      "id": "eye-tracking-setup",
+      "order": "fixed",
+      "components": [
+        "position-check",
+        "calibration"
+      ]
+    }
+  }
+}
