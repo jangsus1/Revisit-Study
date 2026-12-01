@@ -2,14 +2,16 @@ import {
   Button, Group, Tooltip,
 } from '@mantine/core';
 import {
-  IconDatabaseExport, IconDeviceDesktopDown, IconDownload, IconMusicDown, IconTableExport,
+  IconDatabaseExport, IconDeviceDesktopDown, IconDownload, IconEye, IconMusicDown, IconTableExport,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useDisclosure } from '@mantine/hooks';
 import { DownloadTidy, download } from './DownloadTidy';
 import { ParticipantDataWithStatus } from '../../storage/types';
 import { useStorageEngine } from '../../storage/storageEngineHooks';
-import { downloadParticipantsAudioZip, downloadParticipantsProvenanceZip, downloadParticipantsRecordingsZip } from '../../utils/handleDownloadFiles';
+import {
+  downloadParticipantsAudioZip, downloadParticipantsGazeZip, downloadParticipantsProvenanceZip, downloadParticipantsRecordingsZip,
+} from '../../utils/handleDownloadFiles';
 import { useAuth } from '../../store/hooks/useAuth';
 import type { StorageEngine } from '../../storage/engines/types';
 import { getParticipantQualitativeCodes } from './qualitativeCodes';
@@ -33,13 +35,14 @@ async function attachQualitativeCodesToParticipants(
 }
 
 export function DownloadButtons({
-  visibleParticipants, studyId, gap, fileName, hasAudio, hasScreenRecording, hasWebcamRecording,
-}: { visibleParticipants: ParticipantDataFetcher; studyId: string, gap?: string, fileName?: string | null; hasAudio?: boolean; hasScreenRecording?: boolean; hasWebcamRecording?: boolean; }) {
+  visibleParticipants, studyId, gap, fileName, hasAudio, hasScreenRecording, hasWebcamRecording, hasGazeRecording,
+}: { visibleParticipants: ParticipantDataFetcher; studyId: string, gap?: string, fileName?: string | null; hasAudio?: boolean; hasScreenRecording?: boolean; hasWebcamRecording?: boolean; hasGazeRecording?: boolean; }) {
   const [openDownload, { open, close }] = useDisclosure(false);
   const [participants, setParticipants] = useState<ParticipantDataWithStatus[]>([]);
   const [loadingProvenance, setLoadingProvenance] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [loadingRecordings, setLoadingRecordings] = useState(false);
+  const [loadingGaze, setLoadingGaze] = useState(false);
   const { storageEngine } = useStorageEngine();
   const auth = useAuth();
 
@@ -118,6 +121,22 @@ export function DownloadButtons({
     }
   };
 
+  const handleDownloadGaze = async () => {
+    setLoadingGaze(true);
+    try {
+      const currParticipants = await fetchParticipants();
+      if (!storageEngine) return;
+      await downloadParticipantsGazeZip({
+        storageEngine,
+        participants: currParticipants,
+        studyId,
+        fileName,
+      });
+    } finally {
+      setLoadingGaze(false);
+    }
+  };
+
   const tooltipText = typeof visibleParticipants !== 'function' ? `Download ${visibleParticipants.length} participants` : 'Download participants data';
   const recordingsLabel = hasScreenRecording && hasWebcamRecording
     ? 'screen and webcam recordings'
@@ -185,6 +204,19 @@ export function DownloadButtons({
           </Tooltip>
         )}
 
+        {hasGazeRecording && (
+          <Tooltip label={`${tooltipText} gaze data as ZIP`}>
+            <Button
+              variant="light"
+              disabled={visibleParticipants.length === 0 && typeof visibleParticipants !== 'function'}
+              onClick={handleDownloadGaze}
+              px={4}
+              loading={loadingGaze}
+            >
+              <IconEye />
+            </Button>
+          </Tooltip>
+        )}
       </Group>
 
       {openDownload && participants.length > 0 && (

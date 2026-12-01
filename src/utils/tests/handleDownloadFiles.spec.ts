@@ -6,11 +6,15 @@ import {
   downloadConfigFile,
   downloadConfigFilesZip,
   downloadParticipantsAudioZip,
+  downloadParticipantsGazeZip,
   downloadParticipantsRecordingsZip,
+  gazeRecordingsToCsv,
   handleTaskAudio,
   handleTaskRecordings,
 } from '../handleDownloadFiles';
 import { makeStudyConfig, makeStorageEngine } from '../../tests/utils';
+import { GAZE_RECORDING_COLUMNS } from '../../store/types';
+import type { GazeRecording } from '../../store/types';
 
 const mockUrl = 'blob:mock-object-url';
 
@@ -413,5 +417,64 @@ describe('downloadParticipantsRecordingsZip', () => {
     expect(storageEngine.getScreenRecording).toHaveBeenCalledWith('trial_0', 'p1');
     expect(storageEngine.getWebcamRecording).toHaveBeenCalledWith('trial_0', 'p1');
     expect(clickSpy).toHaveBeenCalledOnce();
+  });
+});
+
+const gazeRecording = (startedAt: number, samples: (number | null)[][]): GazeRecording => ({
+  engine: 'webeyetrack', calibrated: true, viewport: [1280, 720], startedAt, columns: GAZE_RECORDING_COLUMNS, samples,
+});
+
+describe('gazeRecordingsToCsv', () => {
+  test('writes one row per sample with its task and recording', () => {
+    const csv = gazeRecordingsToCsv([{
+      participantId: 'p1',
+      identifier: 'trial_1',
+      recording: gazeRecording(5, [[0, 10, 20, 11, 21, 1, 1, 0.5, -1, 60], [33, null, null, null, null, 0, 0, null, null, null]]),
+    }]);
+    expect(csv.split('\n')).toEqual([
+      'participantId,task,engine,calibrated,viewportWidth,viewportHeight,startedAt,t,x,y,rawX,rawY,face,eyesOpen,faceX,faceY,faceZ',
+      'p1,trial_1,webeyetrack,true,1280,720,5,0,10,20,11,21,1,1,0.5,-1,60',
+      'p1,trial_1,webeyetrack,true,1280,720,5,33,,,,,0,0,,,',
+    ]);
+  });
+
+  test('quotes cells that contain commas or quotes', () => {
+    const csv = gazeRecordingsToCsv([{ participantId: 'p,1', identifier: 'say "hi"', recording: gazeRecording(0, [[0]]) }]);
+    expect(csv.split('\n')[1].startsWith('"p,1","say ""hi""",')).toBe(true);
+  });
+});
+
+describe('downloadParticipantsGazeZip', () => {
+  test('zips each task recording and a combined CSV', async () => {
+    const recording = gazeRecording(5, [[0, 10, 20, 11, 21, 1, 1, 0, 0, 60]]);
+    const storageEngine = makeStorageEngine({
+      getGazeRecording: vi.fn(async (identifier: string) => (identifier === 'trial_0' ? recording : null)),
+    });
+    const participants = [{
+      participantId: 'p1',
+      answers: {
+        trial_0: {
+          endTime: 1000, startTime: 0, componentName: 'trial', trialOrder: '0',
+        },
+        survey_1: {
+          endTime: 2000, startTime: 1000, componentName: 'survey', trialOrder: '1',
+        },
+      },
+    }];
+    const zipFile = vi.spyOn(JSZip.prototype, 'file');
+    const anchorDownloads: string[] = [];
+    clickSpy.mockImplementation(function click(this: HTMLAnchorElement) {
+      anchorDownloads.push(this.download);
+    });
+
+    await downloadParticipantsGazeZip({ storageEngine, participants, studyId: 'study' });
+
+    expect(storageEngine.getGazeRecording).toHaveBeenCalledWith('trial_0', 'p1');
+    expect(storageEngine.getGazeRecording).toHaveBeenCalledWith('survey_1', 'p1');
+    expect(zipFile).toHaveBeenCalledWith('study_p1_trial_0_gaze.json', JSON.stringify(recording));
+    expect(zipFile).toHaveBeenCalledWith('study_gaze.csv', expect.stringContaining('p1,trial_0,webeyetrack'));
+    expect(zipFile).toHaveBeenCalledTimes(2);
+    expect(anchorDownloads).toEqual(['study_gaze.zip']);
+    zipFile.mockRestore();
   });
 });

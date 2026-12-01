@@ -110,7 +110,9 @@ export function StudyAnalysisTabs({ globalConfig }: { globalConfig: GlobalConfig
   const [selectedConditions, setSelectedConditions] = useState<string[]>(['ALL']);
   const [availableConditions, setAvailableConditions] = useState<{ value: string; label: string }[]>([]);
 
-  const { hasAudioRecording, hasScreenRecording, hasWebcamRecording } = useStudyRecordings(studyConfig);
+  const {
+    hasAudioRecording, hasScreenRecording, hasWebcamRecording, hasGazeRecording,
+  } = useStudyRecordings(studyConfig);
 
   const { storageEngine, configuredStorageEngine } = useStorageEngine();
   const navigate = useNavigate();
@@ -486,6 +488,7 @@ export function StudyAnalysisTabs({ globalConfig }: { globalConfig: GlobalConfig
                     hasAudio={hasAudioRecording}
                     hasScreenRecording={hasScreenRecording}
                     hasWebcamRecording={hasWebcamRecording}
+                    hasGazeRecording={hasGazeRecording}
                   />
                 </Group>
               )}

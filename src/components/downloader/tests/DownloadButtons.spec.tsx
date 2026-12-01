@@ -8,7 +8,7 @@ import {
 } from 'vitest';
 import { DownloadButtons } from '../DownloadButtons';
 import { download } from '../DownloadTidy';
-import { downloadParticipantsAudioZip, downloadParticipantsRecordingsZip } from '../../../utils/handleDownloadFiles';
+import { downloadParticipantsAudioZip, downloadParticipantsGazeZip, downloadParticipantsRecordingsZip } from '../../../utils/handleDownloadFiles';
 import type { ParticipantDataWithStatus } from '../../../storage/types';
 import { makeStoredAnswer } from '../../../tests/utils';
 
@@ -46,6 +46,7 @@ vi.mock('../../../utils/handleDownloadFiles', () => ({
   downloadParticipantsAudioZip: vi.fn().mockResolvedValue(undefined),
   downloadParticipantsProvenanceZip: vi.fn().mockResolvedValue(undefined),
   downloadParticipantsRecordingsZip: vi.fn().mockResolvedValue(undefined),
+  downloadParticipantsGazeZip: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@mantine/core', () => ({
@@ -63,6 +64,7 @@ vi.mock('@mantine/core', () => ({
 vi.mock('@tabler/icons-react', () => ({
   IconDatabaseExport: () => <span>json-icon</span>,
   IconDeviceDesktopDown: () => <span>screen-icon</span>,
+  IconEye: () => <span>gaze-icon</span>,
   IconDownload: () => <span>provenance-icon</span>,
   IconMusicDown: () => <span>audio-icon</span>,
   IconTableExport: () => <span>tidy-icon</span>,
@@ -276,6 +278,19 @@ describe('DownloadButtons click handlers', () => {
       expect.objectContaining({
         studyId: 'test-study', includeScreen: true, includeWebcam: true,
       }),
+    );
+  });
+
+  test('gaze button appears only for studies that record gaze and downloads the gaze ZIP', async () => {
+    expect(renderToStaticMarkup(<DownloadButtons {...baseProps} />)).not.toContain('gaze-icon');
+
+    await act(async () => {
+      render(<DownloadButtons studyId="test-study" visibleParticipants={[participant]} hasGazeRecording />);
+    });
+    await act(async () => { fireEvent.click(screen.getByText('gaze-icon').closest('button')!); });
+
+    expect(vi.mocked(downloadParticipantsGazeZip)).toHaveBeenCalledWith(
+      expect.objectContaining({ studyId: 'test-study', participants: [participant] }),
     );
   });
 

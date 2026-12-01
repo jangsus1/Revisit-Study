@@ -4,7 +4,8 @@ import { getGlobalStoreHistory } from '../store/globalStoreHistory';
 import { StorageEngine } from '../storage/engines/types';
 import { StudyConfig } from '../parser/types';
 import { getLegacyStoredAnswerProvenance } from '../store/provenance';
-import type { StoredAnswer } from '../store/types';
+import { GAZE_RECORDING_COLUMNS } from '../store/types';
+import type { GazeRecording, StoredAnswer } from '../store/types';
 
 type DownloadAnswer = Pick<StoredAnswer, 'endTime' | 'startTime' | 'componentName' | 'trialOrder'>
   & Partial<Pick<StoredAnswer, 'identifier' | 'assetIdentifier'>>;
@@ -331,6 +332,64 @@ export async function downloadParticipantsRecordingsZip({
   await Promise.all(recordingPromises);
 
   await downloadZip(zip, `${namePrefix}_${recordingArchiveName(includeScreen, includeWebcam)}.zip`);
+}
+
+const csvCell = (value: unknown) => {
+  if (value === null || value === undefined) return '';
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+/** One CSV row per gaze sample, labelled with the participant, task and recording it belongs to. */
+export function gazeRecordingsToCsv(recordings: { participantId: string; identifier: string; recording: GazeRecording }[]): string {
+  const header = ['participantId', 'task', 'engine', 'calibrated', 'viewportWidth', 'viewportHeight', 'startedAt', ...GAZE_RECORDING_COLUMNS];
+  const rows = recordings.flatMap(({ participantId, identifier, recording }) => recording.samples.map((sample) => [
+    participantId,
+    identifier,
+    recording.engine,
+    recording.calibrated,
+    recording.viewport[0],
+    recording.viewport[1],
+    recording.startedAt,
+    ...sample,
+  ]));
+  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+}
+
+/** Downloads every task's gaze recording as JSON, plus all samples in one CSV, in a ZIP. */
+export async function downloadParticipantsGazeZip({
+  storageEngine,
+  participants,
+  studyId,
+  fileName,
+}: {
+  storageEngine: StorageEngine;
+  participants: Array<{ participantId: string; answers: Record<string, DownloadAnswer> }>;
+  studyId: string;
+  fileName?: string | null;
+}) {
+  const namePrefix = fileName || studyId;
+  const zip = new JSZip();
+  const recordings: { participantId: string; identifier: string; recording: GazeRecording }[] = [];
+
+  await Promise.all(participants.map(async ({ participantId, answers }) => {
+    const entries = await getParticipantRecordingEntries(storageEngine, { participantId, answers });
+    await Promise.all(entries.map(async ({ storedIdentifier, answer }) => {
+      const identifier = answer.assetIdentifier || answer.identifier || storedIdentifier;
+      try {
+        const recording = await storageEngine.getGazeRecording(identifier, participantId);
+        if (!recording) return;
+        recordings.push({ participantId, identifier, recording });
+        zip.file(`${namePrefix}_${participantId}_${identifier}_gaze.json`, JSON.stringify(recording));
+      } catch (error) {
+        console.warn(`Failed to fetch gaze recording for ${identifier}:`, error);
+      }
+    }));
+  }));
+
+  recordings.sort((a, b) => a.participantId.localeCompare(b.participantId) || a.recording.startedAt - b.recording.startedAt);
+  zip.file(`${namePrefix}_gaze.csv`, gazeRecordingsToCsv(recordings));
+  await downloadZip(zip, `${namePrefix}_gaze.zip`);
 }
 
 export async function downloadParticipantsProvenanceZip({
