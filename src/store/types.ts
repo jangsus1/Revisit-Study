@@ -336,19 +336,27 @@ export interface StoreState {
 
 export const GAZE_RECORDING_COLUMNS = ['t', 'x', 'y', 'rawX', 'rawY', 'face', 'eyesOpen', 'faceX', 'faceY', 'faceZ'] as const;
 
-/** The gaze samples recorded on one task, stored as `gazeRecording/<participantId>_<task>`. */
+/**
+ * The gaze recorded on one task of a study with `recordGaze`. Each recorded task is stored as a separate asset,
+ * `gazeRecording/<participantId>_<task>`, and the analysis page downloads all of them as JSON files plus one CSV.
+ */
 export interface GazeRecording {
+  /** The gaze engine that produced the estimates. */
   engine: GazeEngineName;
-  /** Whether the gaze model was calibrated when the task started. */
+  /** Whether the gaze model was calibrated when recording started; estimates from an uncalibrated model are not meaningful. */
   calibrated: boolean;
-  /** Viewport size in CSS pixels when the task started. */
+  /** Viewport width and height in CSS pixels when recording started. Gaze coordinates are relative to this viewport. */
   viewport: [number, number];
-  /** Unix time in ms of the task start; each sample's `t` is in ms since then. */
+  /** Unix time in ms when recording of the task started, normally just after the task appeared (compare with the task's `startTime`). */
   startedAt: number;
+  /** The names of the values in each row of `samples`. */
   columns: typeof GAZE_RECORDING_COLUMNS;
   /**
-   * One row per estimate, in `columns` order: time, smoothed and raw gaze in viewport pixels (null without a face
-   * or with the eyes closed), face and open-eyes flags (1 or 0), and the face position in cm from the camera.
+   * One row per gaze estimate, about one per webcam frame, with the values in `columns` order. `t` is the time in ms
+   * since `startedAt`. `x` and `y` are the smoothed gaze in CSS pixels from the top left corner of the viewport, and
+   * can fall outside it; they are null when no face is found or the eyes are closed. `rawX` and `rawY` are the same
+   * before smoothing. `face` and `eyesOpen` are 1 or 0. `faceX`, `faceY` and `faceZ` are the approximate position of
+   * the face in cm relative to the camera, `faceZ` being the distance to it; they are null without a face.
    */
   samples: (number | null)[][];
 }

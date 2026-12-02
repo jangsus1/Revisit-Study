@@ -201,7 +201,7 @@
             "type": "boolean"
           },
           "recordGaze": {
-            "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+            "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
             "type": "boolean"
           },
           "recordScreen": {
@@ -2071,7 +2071,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -2404,7 +2404,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -2937,7 +2937,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -3673,7 +3673,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -4440,7 +4440,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -5854,7 +5854,7 @@
         },
         "gazeEngine": {
           "$ref": "#/definitions/GazeEngineName",
-          "description": "The gaze estimation engine. `webeyetrack` (MIT) is bundled. `realeye` (AGPL-3.0 or commercial license) is loaded from a CDN at runtime; check its license terms before using it. Defaults to `webeyetrack`."
+          "description": "The gaze estimation engine. `webeyetrack` (MIT) is bundled and runs in a background thread. `realeye` (AGPL-3.0 or commercial license) is loaded from jsDelivr at runtime; check its license terms before using it. Defaults to `webeyetrack`."
         },
         "helpTextPath": {
           "description": "The path to the help text file. This is displayed when a participant clicks help. Markdown is supported.",
@@ -5913,7 +5913,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If true, gaze is recorded on all components unless deactivated on individual components. Defaults to false. The eye-tracking library's calibration component must run before any recorded component.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If true, gaze is recorded on all components unless deactivated on individual components. Defaults to false. Run the `eye-tracking` library's `setup` sequence (camera check and calibration) before the first recorded component. Each recorded component's gaze is saved as a separate  {@link  GazeRecording  } , shown in the replay and downloadable from the analysis page. Gaze is only tracked while data collection is enabled.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -6150,7 +6150,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -6346,7 +6346,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -6546,7 +6546,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {
@@ -6750,7 +6750,7 @@
           "type": "boolean"
         },
         "recordGaze": {
-          "description": "Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig.",
+          "description": "Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig.",
           "type": "boolean"
         },
         "recordScreen": {

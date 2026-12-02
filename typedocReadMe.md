@@ -8,6 +8,7 @@
 
 - [ParticipantData](interfaces/ParticipantData.md) – The ParticipantData is a JSON object that includes data for a participant in your study. This is how the data is stored in the database and how it will download with the JSON downloader.
 - [StoredAnswer](interfaces/StoredAnswer.md) - The StoredAnswer object is a data structure describing the participant's interaction with an individual component. It is used by ParticipantData to store individual answers.
+- [GazeRecording](interfaces/GazeRecording.md) - The gaze recorded on one component of a study with `recordGaze`, stored and downloaded separately from the ParticipantData.
 
 ## reVISit Spec
 

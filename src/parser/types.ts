@@ -1,5 +1,5 @@
 export type { ParticipantData, ParticipantDataWithStatus } from '../storage/types';
-export type { StoredAnswer, ParticipantMetadata } from '../store/types';
+export type { GazeRecording, StoredAnswer, ParticipantMetadata } from '../store/types';
 
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonObject | JsonArray;
@@ -351,9 +351,9 @@ export interface UIConfig {
   recordScreen?: boolean;
   /** Whether or not we want to utilize webcam recording. If true, will record webcam video on all components unless deactivated on individual components. Defaults to false. Studies using webcam without screen capture should include the webcam permission component before any recorded component. Studies combining webcam with screen capture should use the screen recording permission component. */
   recordWebcam?: boolean;
-  /** Whether or not to record webcam gaze estimates. If true, gaze is recorded on all components unless deactivated on individual components. Defaults to false. The eye-tracking library's calibration component must run before any recorded component. */
+  /** Whether or not to record where participants look, estimated from their webcam. If true, gaze is recorded on all components unless deactivated on individual components. Defaults to false. Run the `eye-tracking` library's `setup` sequence (camera check and calibration) before the first recorded component. Each recorded component's gaze is saved as a separate {@link GazeRecording}, shown in the replay and downloadable from the analysis page. Gaze is only tracked while data collection is enabled. */
   recordGaze?: boolean;
-  /** The gaze estimation engine. `webeyetrack` (MIT) is bundled. `realeye` (AGPL-3.0 or commercial license) is loaded from a CDN at runtime; check its license terms before using it. Defaults to `webeyetrack`. */
+  /** The gaze estimation engine. `webeyetrack` (MIT) is bundled and runs in a background thread. `realeye` (AGPL-3.0 or commercial license) is loaded from jsDelivr at runtime; check its license terms before using it. Defaults to `webeyetrack`. */
   gazeEngine?: GazeEngineName;
   /** Desired fps for recording screen. If possible, this value will be used, but if it's not possible, the user agent will use the closest possible match. */
   recordScreenFPS?: number;
@@ -1432,7 +1432,7 @@ export interface BaseIndividualComponent {
   recordScreen?: boolean;
   /** Whether or not we want to utilize webcam recording. If present, will override the record webcam setting in the uiConfig. Studies using webcam without screen capture should include the webcam permission component before this component. Studies combining webcam with screen capture should use the screen recording permission component. */
   recordWebcam?: boolean;
-  /** Whether or not to record webcam gaze estimates. If present, will override the record gaze setting in the uiConfig. */
+  /** Whether or not to record where participants look, estimated from their webcam. If present, will override the record gaze setting in the uiConfig. */
   recordGaze?: boolean;
   /** Whether or not to capture game controller input into windowEvents. If present, will override the capture gamepad setting in the uiConfig. */
   captureGamepad?: boolean;
