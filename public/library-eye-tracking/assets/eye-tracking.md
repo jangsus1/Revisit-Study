@@ -56,7 +56,8 @@ Override parameters with a component based on a library component:
 
 | Component | Parameter | Default | Meaning |
 | --- | --- | --- | --- |
-| `position-check` | `minDistanceCm`, `maxDistanceCm` | 35, 90 | Accepted distance from the camera, as estimated by the gaze engine. |
+| `position-check` | `fullscreen` | true | Enter full screen with the camera, and keep the participant there while gaze is tracked. |
+| | `minDistanceCm`, `maxDistanceCm` | 35, 90 | Accepted distance from the camera, as estimated by the gaze engine. |
 | | `holdMs` | 1000 | How long the position must stay good. |
 | | `overrideAfterMs` | 30000 | When "Continue anyway" appears. |
 | `calibration` | `grid` | 3 | Calibration dots per row and column. |
@@ -69,11 +70,11 @@ Override parameters with a component based on a library component:
 
 ### Stored answers
 
-`position-check` stores `positioned`, `overridden`, `distanceCm` and `error`. `calibration` and `accuracy-check` store `accepted`, `attempts`, `meanErrorPx`, `meanErrorDeg` (null without the virtual chinrest), `validation` (JSON: each target, the mean gaze and its error), `calibrationFrames` (JSON: frames kept per dot) and `error`. Use `accepted` and `meanErrorDeg` to exclude participants with poor tracking.
+`position-check` stores `positioned`, `overridden`, `fullscreen`, `distanceCm` and `error`. `calibration` and `accuracy-check` store `accepted`, `attempts`, `meanErrorPx`, `meanErrorDeg` (null without the virtual chinrest), `validation` (JSON: each target, the mean gaze and its error), `calibrationFrames` (JSON: frames kept per dot) and `error`. Use `accepted` and `meanErrorDeg` to exclude participants with poor tracking.
 
 ### Gaze data
 
-The gaze of every recorded component is saved separately from the answers, as a `GazeRecording` with one row per webcam frame: time, smoothed and raw gaze in CSS pixels of the participant's viewport, face and open-eyes flags, and the face position. The `calibrated` field marks gaze recorded before a calibration. On the analysis page, the eye button downloads all recordings as JSON files plus one CSV. The replay draws the gaze over the screen recording when the study records the screen, and otherwise shows it in a panel shaped like the participant's viewport.
+The gaze of every recorded component is saved separately from the answers, as a `GazeRecording` with one row per webcam frame: time, smoothed and raw gaze in CSS pixels of the participant's viewport, face and open-eyes flags, and the face position. The `calibrated` field marks gaze recorded before a calibration, and `resizes` lists any change of the viewport size during the task. On the analysis page, the eye button downloads all recordings as JSON files plus one CSV. The replay draws the gaze over the screen recording when the study records the screen, and otherwise shows it in a panel shaped like the participant's viewport.
 
 ### Engines
 
@@ -83,7 +84,7 @@ The gaze of every recorded component is saved separately from the answers, as a 
 ### Requirements and limitations
 
 - Participants need a computer with a webcam and a browser with WebGL. Webcam gaze is coarse, with errors of a few degrees, so keep stimuli and areas of interest large.
-- Gaze is in viewport pixels, so ask participants to keep the browser window the same size (for example, in full screen) from the calibration to the end. After a large change, run `calibration` again.
+- Gaze is in viewport pixels, so the window must keep its size from the calibration to the end. By default, `position-check` enters full screen, and while gaze is tracked, leaving full screen blocks the study until the participant returns to it. Full screen is not enforced when the browser does not support it or refuses it, or with `fullscreen: false`; then ask participants not to resize the window. The CSV's viewport columns and the recordings' `resizes` show any change; after a large one, run `calibration` again.
 - Gaze is tracked only while data collection is enabled. Otherwise the library's components say so and let the participant continue.
 - As with webcam recording, a participant whose camera stops during the study is rejected.
 - With `recordScreen`, put `$screen-recording.components.screenRecordingPermission` before `setup`; it turns on the camera together with the screen capture.
