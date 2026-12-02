@@ -6,8 +6,11 @@ import { useRecordingContext } from '../../../../store/hooks/useRecording';
 import { useIsAnalysis } from '../../../../store/hooks/useIsAnalysis';
 import { useStoreSelector } from '../../../../store/store';
 import type { StimulusParams } from '../../../../store/types';
+import { canFullscreen } from '../../../../gaze/fullscreen';
 
 export interface PositionCheckParams {
+  /** Enter full screen and keep the participant there while gaze is tracked. */
+  fullscreen?: boolean;
   /** Accepted face distance from the camera, as estimated by the gaze engine. */
   minDistanceCm?: number;
   maxDistanceCm?: number;
@@ -45,9 +48,11 @@ function PositionCheck({ parameters, setAnswer }: StimulusParams<PositionCheckPa
   const maxDistanceCm = parameters?.maxDistanceCm ?? 90;
   const holdMs = parameters?.holdMs ?? 1000;
   const overrideAfterMs = parameters?.overrideAfterMs ?? 30000;
+  const wantsFullscreen = (parameters?.fullscreen ?? true) && canFullscreen();
 
   const {
     gazeTracker, gazeTrackerState, gazeTrackerError, isWebcamCapturing, startWebcamCapture, screenRecordingError, studyHasGazeRecording,
+    isFullscreen, gazeFullscreenRefused, requestGazeFullscreen,
   } = useRecordingContext();
   const { dataCollectionEnabled } = useStoreSelector((state) => state.modes);
   const isAnalysis = useIsAnalysis();
@@ -61,6 +66,11 @@ function PositionCheck({ parameters, setAnswer }: StimulusParams<PositionCheckPa
 
   const trackingOff = !dataCollectionEnabled || !studyHasGazeRecording;
   const ready = gazeTrackerState === 'ready';
+  const fullscreenDone = !wantsFullscreen || isFullscreen || gazeFullscreenRefused;
+  const turnOnCamera = () => {
+    if (wantsFullscreen) requestGazeFullscreen();
+    startWebcamCapture();
+  };
 
   useEffect(() => {
     const video = videoRef.current;
@@ -93,15 +103,16 @@ function PositionCheck({ parameters, setAnswer }: StimulusParams<PositionCheckPa
   useEffect(() => {
     if (isAnalysis) return;
     setAnswer({
-      status: trackingOff || gazeTrackerState === 'error' || positioned || overridden,
+      status: trackingOff || gazeTrackerState === 'error' || ((positioned || overridden) && fullscreenDone),
       answers: {
         positioned,
         overridden,
+        fullscreen: isFullscreen,
         distanceCm: distanceCm ?? '',
         error: gazeTrackerState === 'error' ? gazeTrackerError ?? '' : '',
       },
     });
-  }, [distanceCm, gazeTrackerError, gazeTrackerState, isAnalysis, overridden, positioned, setAnswer, trackingOff]);
+  }, [distanceCm, fullscreenDone, gazeTrackerError, gazeTrackerState, isAnalysis, isFullscreen, overridden, positioned, setAnswer, trackingOff]);
 
   if (isAnalysis) {
     return <Title order={3}>Camera and position</Title>;
@@ -124,7 +135,13 @@ function PositionCheck({ parameters, setAnswer }: StimulusParams<PositionCheckPa
         only the estimated gaze positions are saved.
       </Text>
       {!isWebcamCapturing && (
-        <Button w="fit-content" onClick={startWebcamCapture}>Turn on camera</Button>
+        <Button w="fit-content" onClick={turnOnCamera}>Turn on camera</Button>
+      )}
+      {isWebcamCapturing && !fullscreenDone && (
+        <Button w="fit-content" onClick={() => { requestGazeFullscreen(); }}>Enter full screen</Button>
+      )}
+      {gazeFullscreenRefused && wantsFullscreen && (
+        <Text c="dimmed" size="sm">Your browser did not switch to full screen. Please keep this window the same size until the end of the study.</Text>
       )}
       {screenRecordingError && <Alert color="red">{screenRecordingError}</Alert>}
       {isWebcamCapturing && gazeTrackerState === 'starting' && <Text>Starting eye tracking…</Text>}
@@ -150,7 +167,7 @@ function PositionCheck({ parameters, setAnswer }: StimulusParams<PositionCheckPa
           <Text>Sit at a comfortable distance with your face in the middle of the picture.</Text>
           {status && (
             <Badge size="lg" color={status === 'good' || positioned ? 'green' : 'orange'}>
-              {positioned ? 'Position confirmed. Click Next.' : STATUS_TEXT[status]}
+              {positioned ? `Position confirmed. ${fullscreenDone ? 'Click Next.' : 'Enter full screen to continue.'}` : STATUS_TEXT[status]}
             </Badge>
           )}
           {distanceCm !== null && <Text c="dimmed" size="sm">{`Estimated distance: about ${distanceCm} cm`}</Text>}

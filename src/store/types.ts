@@ -347,6 +347,8 @@ export interface GazeRecording {
   calibrated: boolean;
   /** Viewport width and height in CSS pixels when recording started. Gaze coordinates are relative to this viewport. */
   viewport: [number, number];
+  /** Changes of the viewport size during the task, as `[t, width, height]` with `t` in ms since `startedAt`. Gaze after a change is relative to the new viewport. */
+  resizes: [number, number, number][];
   /** Unix time in ms when recording of the task started, normally just after the task appeared (compare with the task's `startTime`). */
   startedAt: number;
   /** The names of the values in each row of `samples`. */

@@ -9,7 +9,7 @@ test.use({
 
 /** The keys and contents of the stored gaze recordings of a study. */
 async function readGazeRecordings(page: Page, studyId: string) {
-  return page.evaluate(async (prefix) => new Promise<{ key: string; recording: { columns: string[]; samples: unknown[][]; calibrated: boolean } }[]>((resolve) => {
+  return page.evaluate(async (prefix) => new Promise<{ key: string; recording: { columns: string[]; samples: unknown[][]; calibrated: boolean; resizes: unknown[] } }[]>((resolve) => {
     const open = indexedDB.open('revisit');
     open.onsuccess = () => {
       const store = open.result.transaction('keyvaluepairs', 'readonly').objectStore('keyvaluepairs');
@@ -35,6 +35,7 @@ test('eye-tracking setup runs and gaze is recorded per component', async ({ page
 
   await page.getByRole('button', { name: 'Turn on camera' }).click();
   await expect(page.getByTestId('gaze-camera-preview')).toBeVisible({ timeout: 60000 });
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
   await page.getByRole('button', { name: 'Continue anyway' }).click();
   await advanceStudyStep(page);
 
@@ -44,12 +45,18 @@ test('eye-tracking setup runs and gaze is recorded per component', async ({ page
   await advanceStudyStep(page);
 
   await expect(page.getByText('Tracking gaze')).toBeVisible({ timeout: 15000 });
+  await page.evaluate(() => document.exitFullscreen());
+  const gate = page.getByRole('alertdialog', { name: 'Return to full screen' });
+  await expect(gate).toBeVisible();
+  await page.getByRole('button', { name: 'Return to full screen' }).click();
+  await expect(gate).toBeHidden();
   await page.waitForTimeout(2000);
   await nextClick(page);
   await waitForStudyEndMessage(page);
 
   await expect.poll(async () => (await readGazeRecordings(page, 'test-eye-tracking')).length, { timeout: 15000 }).toBe(1);
   const [{ key, recording }] = await readGazeRecordings(page, 'test-eye-tracking');
+  expect(Array.isArray(recording.resizes)).toBe(true);
   expect(key).toMatch(/_recorded_2$/);
   expect(recording.calibrated).toBe(false);
   expect(recording.columns).toEqual(['t', 'x', 'y', 'rawX', 'rawY', 'face', 'eyesOpen', 'faceX', 'faceY', 'faceZ']);

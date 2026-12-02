@@ -167,6 +167,7 @@ describe('useGazeRecording', () => {
       engine: 'webeyetrack',
       calibrated: true,
       viewport: [1280, 720],
+      resizes: [],
       startedAt: 1_700_000_000_000,
       columns: ['t', 'x', 'y', 'rawX', 'rawY', 'face', 'eyesOpen', 'faceX', 'faceY', 'faceZ'],
       samples: [
@@ -213,5 +214,62 @@ describe('useGazeRecording', () => {
     unmount();
     expect(tracker().stop).toHaveBeenCalled();
     expect(m.storageEngine?.saveGazeRecording).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useGazeRecording resizes and full screen', () => {
+  const root = document.documentElement;
+  const api = root as unknown as { requestFullscreen?: () => Promise<void> };
+  const setFullscreen = (on: boolean) => {
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: on ? root : null });
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+
+  afterEach(() => {
+    delete api.requestFullscreen;
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+  });
+
+  test('records viewport changes during a task', async () => {
+    const { rerender } = await renderTracking();
+    vi.mocked(performance.now).mockReturnValue(1250);
+    vi.stubGlobal('innerWidth', 800);
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    m.assetIdentifier = 'trial_2';
+    rerender({ s: stream });
+    expect(m.storageEngine?.saveGazeRecording).toHaveBeenCalledWith(expect.objectContaining({
+      viewport: [1280, 720], resizes: [[250, 800, 720]],
+    }), 'trial_1');
+  });
+
+  test('blocks when the participant leaves the requested full screen', async () => {
+    api.requestFullscreen = vi.fn(async () => { setFullscreen(true); });
+    const { result } = await renderTracking();
+    expect(result.current.gazeFullscreenBlocked).toBe(false);
+
+    await act(async () => { await result.current.requestGazeFullscreen(); });
+    expect(result.current.isFullscreen).toBe(true);
+    expect(result.current.gazeFullscreenBlocked).toBe(false);
+
+    act(() => { setFullscreen(false); });
+    expect(result.current.gazeFullscreenBlocked).toBe(true);
+  });
+
+  test('never blocks after the browser refused full screen', async () => {
+    api.requestFullscreen = vi.fn(async () => { throw new Error('denied'); });
+    const { result } = await renderTracking();
+    await act(async () => { await result.current.requestGazeFullscreen(); });
+    expect(result.current.gazeFullscreenRefused).toBe(true);
+    expect(result.current.gazeFullscreenBlocked).toBe(false);
+  });
+
+  test('does not block on the end component', async () => {
+    api.requestFullscreen = vi.fn(async () => { setFullscreen(true); });
+    m.component = 'end';
+    const { result } = await renderTracking();
+    await act(async () => { await result.current.requestGazeFullscreen(); });
+    act(() => { setFullscreen(false); });
+    expect(result.current.gazeFullscreenBlocked).toBe(false);
   });
 });

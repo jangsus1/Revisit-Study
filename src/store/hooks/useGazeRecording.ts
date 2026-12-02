@@ -1,7 +1,10 @@
 import {
-  useEffect, useState, useSyncExternalStore,
+  useCallback, useEffect, useState, useSyncExternalStore,
 } from 'react';
 import { GazeTracker } from '../../gaze/GazeTracker';
+import {
+  canFullscreen, enterFullscreen, isFullscreen, onFullscreenChange,
+} from '../../gaze/fullscreen';
 import type { GazeSample } from '../../gaze/GazeTracker';
 import { createGazeEngine } from '../../gaze/createGazeEngine';
 import { useCurrentComponent } from '../../routes/utils';
@@ -46,6 +49,9 @@ export function useGazeRecording(webcamStream: MediaStream | null) {
     () => tracker.state,
   );
   const [isGazeRecording, setIsGazeRecording] = useState(false);
+  const [fullscreenRequired, setFullscreenRequired] = useState(false);
+  const [fullscreenRefused, setFullscreenRefused] = useState(false);
+  const fullscreen = useSyncExternalStore(onFullscreenChange, isFullscreen);
 
   const { studyHasGazeRecording, currentComponentHasGazeRecording } = useRecordingConfig();
   const { storageEngine } = useStorageEngine();
@@ -71,6 +77,14 @@ export function useGazeRecording(webcamStream: MediaStream | null) {
 
   useEffect(() => () => tracker.stop(), [tracker]);
 
+  /** Enters full screen and, if the browser allows it, keeps the participant there while gaze is tracked. */
+  const requestGazeFullscreen = useCallback(async () => {
+    setFullscreenRequired(true);
+    const entered = await enterFullscreen();
+    if (!entered) setFullscreenRefused(true);
+    return entered;
+  }, []);
+
   const alreadyAnswered = !!status && status.endTime > 0 && !studyConfig.globalVariables;
   const taskName = track
     && trackerState === 'ready'
@@ -90,26 +104,48 @@ export function useGazeRecording(webcamStream: MediaStream | null) {
     const viewport: [number, number] = [window.innerWidth, window.innerHeight];
     const calibrated = tracker.isCalibrated();
     const samples: (number | null)[][] = [];
+    const resizes: [number, number, number][] = [];
     const unsubscribe = tracker.subscribe((sample) => {
       if (sample.t >= start) samples.push(toGazeRow(sample, start));
     });
+    const onResize = () => {
+      const [, w, h] = resizes.at(-1) ?? [0, ...viewport];
+      if (window.innerWidth !== w || window.innerHeight !== h) {
+        resizes.push([Math.round(performance.now() - start), window.innerWidth, window.innerHeight]);
+      }
+    };
+    window.addEventListener('resize', onResize);
     setIsGazeRecording(true);
 
     return () => {
       unsubscribe();
+      window.removeEventListener('resize', onResize);
       setIsGazeRecording(false);
       storageEngine.saveGazeRecording({
-        engine, calibrated, viewport, startedAt, columns: GAZE_RECORDING_COLUMNS, samples,
+        engine, calibrated, viewport, resizes, startedAt, columns: GAZE_RECORDING_COLUMNS, samples,
       }, taskName).catch((error) => {
         console.error('Error saving gaze recording:', error);
       });
     };
   }, [engine, storageEngine, taskName, tracker]);
 
+  const gazeFullscreenBlocked = fullscreenRequired
+    && !fullscreenRefused
+    && canFullscreen()
+    && !fullscreen
+    && trackerState === 'ready'
+    && !isAnalysis
+    && !completed
+    && currentComponent !== 'end';
+
   return {
     gazeTracker: tracker,
     gazeTrackerState: trackerState,
     gazeTrackerError: tracker.error,
     isGazeRecording,
+    isFullscreen: fullscreen,
+    gazeFullscreenRefused: fullscreenRefused,
+    gazeFullscreenBlocked,
+    requestGazeFullscreen,
   };
 }

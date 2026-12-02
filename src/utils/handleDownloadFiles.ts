@@ -340,7 +340,13 @@ const csvCell = (value: unknown) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-/** One CSV row per gaze sample, labelled with the participant, task and recording it belongs to. */
+/** The viewport in effect `t` ms after the recording started. */
+function viewportAt(recording: GazeRecording, t: number): [number, number] {
+  const change = (recording.resizes ?? []).filter(([at]) => at <= t).at(-1);
+  return change ? [change[1], change[2]] : recording.viewport;
+}
+
+/** One CSV row per gaze sample, labelled with the participant, task and recording, and the viewport at that time. */
 export function gazeRecordingsToCsv(recordings: { participantId: string; identifier: string; recording: GazeRecording }[]): string {
   const header = ['participantId', 'task', 'engine', 'calibrated', 'viewportWidth', 'viewportHeight', 'startedAt', ...GAZE_RECORDING_COLUMNS];
   const rows = recordings.flatMap(({ participantId, identifier, recording }) => recording.samples.map((sample) => [
@@ -348,8 +354,7 @@ export function gazeRecordingsToCsv(recordings: { participantId: string; identif
     identifier,
     recording.engine,
     recording.calibrated,
-    recording.viewport[0],
-    recording.viewport[1],
+    ...viewportAt(recording, sample[0] ?? 0),
     recording.startedAt,
     ...sample,
   ]));

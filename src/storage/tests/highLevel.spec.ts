@@ -2174,6 +2174,7 @@ describe.each([
       engine: 'webeyetrack',
       calibrated: true,
       viewport: [1280, 720],
+      resizes: [],
       startedAt: 1,
       columns: GAZE_RECORDING_COLUMNS,
       samples: [[0, 10, 20, 11, 21, 1, 1, 0, 0, 60]],

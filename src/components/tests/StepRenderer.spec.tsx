@@ -82,6 +82,10 @@ vi.mock('../interface/AppAside', () => ({
   AppAside: () => <div data-testid="app-aside" />,
 }));
 
+vi.mock('../interface/GazeFullscreenGate', () => ({
+  GazeFullscreenGate: () => <div data-testid="gaze-fullscreen-gate" />,
+}));
+
 vi.mock('../interface/AppHeader', () => ({
   AppHeader: ({
     isExportingPdf,
@@ -427,6 +431,11 @@ describe('StepRenderer', () => {
   test('renders the app shell', async () => {
     const { getByTestId } = await act(async () => render(<StepRenderer />));
     expect(getByTestId('app-shell')).toBeDefined();
+  });
+
+  test('mounts the eye-tracking full screen gate', async () => {
+    const { getByTestId } = await act(async () => render(<StepRenderer />));
+    expect(getByTestId('gaze-fullscreen-gate')).toBeDefined();
   });
 
   test('places the header and main content before the study browser in reading order', async () => {

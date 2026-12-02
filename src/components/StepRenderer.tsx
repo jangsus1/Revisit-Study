@@ -28,6 +28,7 @@ import { studyComponentToIndividualComponent } from '../utils/handleComponentInh
 import { useCurrentComponent } from '../routes/utils';
 import { useFetchStylesheet } from '../utils/fetchStylesheet';
 import { RecordingContext, useRecording } from '../store/hooks/useRecording';
+import { GazeFullscreenGate } from './interface/GazeFullscreenGate';
 import { useGamepad } from '../store/hooks/useGamepad';
 import { ScreenRecordingRejection } from './interface/ScreenRecordingRejection';
 import { ReplayContext, useReplay } from '../store/hooks/useReplay';
@@ -333,6 +334,7 @@ export function StepRenderer() {
     <WindowEventsContext.Provider value={windowEvents}>
       <RecordingContext.Provider value={screenRecording}>
         <ReplayContext.Provider value={replay}>
+          <GazeFullscreenGate />
           <AppShell
             padding="md"
             header={{ height: showTitleBar ? 70 : 0 }}

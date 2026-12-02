@@ -41,6 +41,7 @@ describe('GazeReplayPanel', () => {
       engine: 'webeyetrack',
       calibrated: false,
       viewport: [1280, 720],
+      resizes: [],
       startedAt: 0,
       columns: GAZE_RECORDING_COLUMNS,
       samples: [[0, 100, 200, 0, 0, 1, 1, 0, 0, 60], [500, 300, 400, 0, 0, 1, 1, 0, 0, 60]],

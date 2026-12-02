@@ -421,7 +421,7 @@ describe('downloadParticipantsRecordingsZip', () => {
 });
 
 const gazeRecording = (startedAt: number, samples: (number | null)[][]): GazeRecording => ({
-  engine: 'webeyetrack', calibrated: true, viewport: [1280, 720], startedAt, columns: GAZE_RECORDING_COLUMNS, samples,
+  engine: 'webeyetrack', calibrated: true, viewport: [1280, 720], resizes: [], startedAt, columns: GAZE_RECORDING_COLUMNS, samples,
 });
 
 describe('gazeRecordingsToCsv', () => {
@@ -436,6 +436,12 @@ describe('gazeRecordingsToCsv', () => {
       'p1,trial_1,webeyetrack,true,1280,720,5,0,10,20,11,21,1,1,0.5,-1,60',
       'p1,trial_1,webeyetrack,true,1280,720,5,33,,,,,0,0,,,',
     ]);
+  });
+
+  test('gives each sample the viewport in effect at its time', () => {
+    const recording = { ...gazeRecording(0, [[0, 1, 1], [499, 2, 2], [500, 3, 3]]), resizes: [[500, 800, 600]] as [number, number, number][] };
+    const rows = gazeRecordingsToCsv([{ participantId: 'p', identifier: 't', recording }]).split('\n').slice(1);
+    expect(rows.map((row) => row.split(',').slice(4, 6).join('x'))).toEqual(['1280x720', '1280x720', '800x600']);
   });
 
   test('quotes cells that contain commas or quotes', () => {

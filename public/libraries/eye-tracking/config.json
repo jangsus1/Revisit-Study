@@ -78,6 +78,7 @@
       "path": "libraries/eye-tracking/assets/PositionCheck.tsx",
       "recordGaze": false,
       "parameters": {
+        "fullscreen": true,
         "minDistanceCm": 35,
         "maxDistanceCm": 90,
         "holdMs": 1000,
@@ -95,6 +96,13 @@
         {
           "id": "overridden",
           "prompt": "Continued without a confirmed position",
+          "required": false,
+          "type": "reactive",
+          "hidden": true
+        },
+        {
+          "id": "fullscreen",
+          "prompt": "In full screen when the page ended",
           "required": false,
           "type": "reactive",
           "hidden": true

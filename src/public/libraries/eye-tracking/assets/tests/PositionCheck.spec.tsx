@@ -122,3 +122,54 @@ describe('PositionCheck', () => {
     expect(lastAnswer()).toMatchObject({ status: true, answers: { error: 'model failed' } });
   });
 });
+
+describe('PositionCheck in full screen', () => {
+  const api = document.documentElement as unknown as { requestFullscreen?: () => Promise<void> };
+
+  beforeEach(() => { api.requestFullscreen = vi.fn(async () => undefined); });
+  afterEach(() => { delete api.requestFullscreen; });
+
+  const positionWell = () => act(() => {
+    recording.gazeTracker.emit(at(0));
+    recording.gazeTracker.emit(at(1100));
+  });
+
+  test('enters full screen together with turning on the camera', () => {
+    recording.isWebcamCapturing = false;
+    renderCheck();
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on camera' }));
+    expect(recording.requestGazeFullscreen).toHaveBeenCalled();
+    expect(recording.startWebcamCapture).toHaveBeenCalled();
+  });
+
+  test('waits for full screen before completing', () => {
+    renderCheck();
+    positionWell();
+    expect(lastAnswer().status).toBe(false);
+    expect(screen.getByText('Position confirmed. Enter full screen to continue.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Enter full screen' }));
+    expect(recording.requestGazeFullscreen).toHaveBeenCalled();
+  });
+
+  test('completes in full screen', () => {
+    recording.isFullscreen = true;
+    renderCheck();
+    positionWell();
+    expect(lastAnswer()).toMatchObject({ status: true, answers: { fullscreen: true } });
+  });
+
+  test('continues without full screen when the browser refused it', () => {
+    recording.gazeFullscreenRefused = true;
+    renderCheck();
+    positionWell();
+    expect(lastAnswer()).toMatchObject({ status: true, answers: { fullscreen: false } });
+    expect(screen.getByText(/did not switch to full screen/)).toBeTruthy();
+  });
+
+  test('does not ask for full screen when the study turns it off', () => {
+    recording.isWebcamCapturing = false;
+    renderCheck({ fullscreen: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on camera' }));
+    expect(recording.requestGazeFullscreen).not.toHaveBeenCalled();
+  });
+});

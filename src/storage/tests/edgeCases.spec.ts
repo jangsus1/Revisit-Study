@@ -301,7 +301,7 @@ describe('StorageEngine edge cases', () => {
       await storageEngine.setMode(studyId, 'dataCollectionEnabled', false);
 
       await expect(storageEngine.saveGazeRecording({
-        engine: 'webeyetrack', calibrated: false, viewport: [1, 1], startedAt: 0, columns: GAZE_RECORDING_COLUMNS, samples: [],
+        engine: 'webeyetrack', calibrated: false, viewport: [1, 1], resizes: [], startedAt: 0, columns: GAZE_RECORDING_COLUMNS, samples: [],
       }, 'task1')).rejects.toThrow('Data collection is disabled');
     });
 

@@ -7,6 +7,7 @@ const recording = {
   engine: 'webeyetrack' as const,
   calibrated: true,
   viewport: [1000, 500] as [number, number],
+  resizes: [],
   startedAt: 0,
   columns: GAZE_RECORDING_COLUMNS,
   samples: [[0, 10, 20, 0, 0, 1, 1, 0, 0, 60], [100, null, null, null, null, 0, 0, null, null, null], [200, 30, 40, 0, 0, 1, 1, 0, 0, 60]],

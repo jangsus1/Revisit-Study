@@ -22,6 +22,9 @@ export function fakeRecording() {
     isWebcamCapturing: true,
     startWebcamCapture: vi.fn(),
     screenRecordingError: null as string | null,
+    isFullscreen: false,
+    gazeFullscreenRefused: false,
+    requestGazeFullscreen: vi.fn(async () => true),
   };
 }
 
